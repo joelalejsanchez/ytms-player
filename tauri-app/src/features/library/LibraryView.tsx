@@ -19,6 +19,7 @@ import { MetadataSyncModal } from "@/features/library/MetadataSyncModal";
 import { TrackInfoModal } from "@/features/library/TrackInfoModal";
 import { TrackRow } from "@/features/library/TrackRow";
 import { tauriApi } from "@/services/tauriIpc";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { useLibraryStore } from "@/stores/useLibraryStore";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import type { Track } from "@/types/models";
@@ -66,6 +67,8 @@ export const LibraryView = React.memo(() => {
   const removeTrackFromPlaylist = useLibraryStore((s) => s.removeTrackFromPlaylist);
   const verifyIntegrity = useLibraryStore((s) => s.verifyIntegrity);
   const syncLikes = useLibraryStore((s) => s.syncLikes);
+  const likesEnabled = useFeatureFlagsStore((s) => s.likes);
+  const youtubeAccountEnabled = useFeatureFlagsStore((s) => s.youtubeAccount);
   const importLocalFiles = useLibraryStore((s) => s.importLocalFiles);
   const [isImportingLocal, setIsImportingLocal] = useState(false);
 
@@ -305,17 +308,21 @@ export const LibraryView = React.memo(() => {
               onClick: () => void handleVerifyIntegrity(),
               disabled: isLoading || isVerifying || isSyncingLikes,
             },
-            {
-              label: isSyncingLikes ? "Sincronizando..." : "Sincronizar Me gusta",
-              icon: isSyncingLikes ? (
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              ) : (
-                <RefreshCw className="h-4 w-4 text-sky-500" />
-              ),
-              onClick: () => void handleSyncLikes(),
-              disabled:
-                isLoading || isVerifying || isSyncingLikes || tracks.length === 0,
-            },
+            ...(likesEnabled && youtubeAccountEnabled
+              ? [
+                  {
+                    label: isSyncingLikes ? "Sincronizando..." : "Sincronizar Me gusta",
+                    icon: isSyncingLikes ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4 text-sky-500" />
+                    ),
+                    onClick: () => void handleSyncLikes(),
+                    disabled:
+                      isLoading || isVerifying || isSyncingLikes || tracks.length === 0,
+                  },
+                ]
+              : []),
           ]}
         />
       </div>

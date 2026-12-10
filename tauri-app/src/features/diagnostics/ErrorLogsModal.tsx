@@ -15,6 +15,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Badge, Button, Input } from "@/components/ui/Primitives";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { cn } from "@/lib/utils";
+import { isLogLevelAllowed, useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { type LogEntry, useLogStore } from "@/stores/useLogStore";
 
 export const ErrorLogsModal: React.FC = React.memo(() => {
@@ -28,6 +29,8 @@ export const ErrorLogsModal: React.FC = React.memo(() => {
   const setSearchQuery = useLogStore((s) => s.setSearchQuery);
   const exportLogsAsText = useLogStore((s) => s.exportLogsAsText);
   const openLogsFolder = useLogStore((s) => s.openLogsFolder);
+  const logsEnabled = useFeatureFlagsStore((s) => s.logs);
+  const maxLogLevel = useFeatureFlagsStore((s) => s.logLevel);
 
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -55,17 +58,22 @@ export const ErrorLogsModal: React.FC = React.memo(() => {
     setTimeout(() => setCopiedId(null), 2000);
   }, []);
 
+  const visibleLogs = useMemo(
+    () => logs.filter((l) => isLogLevelAllowed(l.level, maxLogLevel)),
+    [logs, maxLogLevel],
+  );
+
   const errorCount = useMemo(
-    () => logs.filter((l) => l.level === "error").length,
-    [logs],
+    () => visibleLogs.filter((l) => l.level === "error").length,
+    [visibleLogs],
   );
   const warnCount = useMemo(
-    () => logs.filter((l) => l.level === "warn").length,
-    [logs],
+    () => visibleLogs.filter((l) => l.level === "warn").length,
+    [visibleLogs],
   );
 
   const filteredLogs = useMemo(() => {
-    return logs
+    return visibleLogs
       .filter((log) => {
         if (filterLevel !== "all" && log.level !== filterLevel) {
           return false;
@@ -81,9 +89,9 @@ export const ErrorLogsModal: React.FC = React.memo(() => {
         return true;
       })
       .reverse(); // Mostrar los más recientes primero
-  }, [logs, filterLevel, searchQuery]);
+  }, [visibleLogs, filterLevel, searchQuery]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !logsEnabled) return null;
 
   return (
     <div

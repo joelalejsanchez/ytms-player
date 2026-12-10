@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { tauriApi } from "@/services/tauriIpc";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import { toast } from "@/stores/useToastStore";
 import type {
@@ -359,7 +360,8 @@ export const useLibraryStore = create<LibraryStoreState>((set, get) => ({
   toggleLike: async (youtubeId, liked) => {
     // 1. Actualización optimista inmediata en memoria para respuesta instantánea de la UI
     const prevTrack = get().tracks.find((t) => t.youtube_id === youtubeId);
-    const isLocal = prevTrack?.origin === "local";
+    const youtubeAccountEnabled = useFeatureFlagsStore.getState().youtubeAccount;
+    const isLocal = prevTrack?.origin === "local" || !youtubeAccountEnabled;
 
     if (prevTrack) {
       get().upsertTrackLocal({ ...prevTrack, liked });

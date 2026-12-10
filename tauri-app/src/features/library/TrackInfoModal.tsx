@@ -20,6 +20,7 @@ import {
   formatHumanDuration,
   toAssetUrl,
 } from "@/lib/utils";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { toast } from "@/stores/useToastStore";
 import type { Track } from "@/types/models";
 
@@ -36,6 +37,7 @@ export const TrackInfoModal: React.FC<TrackInfoModalProps> = ({
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const likesEnabled = useFeatureFlagsStore((s) => s.likes);
 
   useModalA11y({
     isOpen,
@@ -183,15 +185,19 @@ export const TrackInfoModal: React.FC<TrackInfoModalProps> = ({
           </div>
 
           {/* Estado de Me gusta */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/30 p-3">
-            <Heart className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">Favorito</p>
-              <p className="font-semibold text-foreground">
-                {track.liked ? "Me gusta guardado" : "Sin Me gusta"}
-              </p>
+          {likesEnabled && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/30 p-3">
+              <Heart className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Favorito
+                </p>
+                <p className="font-semibold text-foreground">
+                  {track.liked ? "Me gusta guardado" : "Sin Me gusta"}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Fecha de registro */}
           <div className="col-span-2 flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/30 p-3">

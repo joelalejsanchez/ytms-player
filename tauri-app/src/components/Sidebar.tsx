@@ -17,6 +17,7 @@ import { CustomSelect, type SelectOption } from "@/components/ui/CustomSelect";
 import { Badge } from "@/components/ui/Primitives";
 import { cn } from "@/lib/utils";
 import { useDownloadStore } from "@/stores/useDownloadStore";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { useLibraryStore } from "@/stores/useLibraryStore";
 import { useLogStore } from "@/stores/useLogStore";
 import { type ColorFamily, useThemeStore } from "@/stores/useThemeStore";
@@ -115,10 +116,11 @@ export const Sidebar = React.memo(({ activeTab, onSelectTab }: SidebarProps) => 
   const trackCount = useLibraryStore((s) => s.tracks.length);
   const playlistCount = useLibraryStore((s) => s.playlists.length);
 
+  const logsEnabled = useFeatureFlagsStore((s) => s.logs);
   const errorLogs = useLogStore((s) => s.logs);
   const errorCount = useMemo(
-    () => errorLogs.filter((l) => l.level === "error").length,
-    [errorLogs],
+    () => (logsEnabled ? errorLogs.filter((l) => l.level === "error").length : 0),
+    [logsEnabled, errorLogs],
   );
 
   const mode = useThemeStore((s) => s.mode);

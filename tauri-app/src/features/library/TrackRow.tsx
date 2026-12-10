@@ -15,6 +15,7 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { PlaylistBookmarkMenu } from "@/components/ui/PlaylistBookmarkMenu";
 import { Badge, Button } from "@/components/ui/Primitives";
 import { formatDuration, toAssetUrl } from "@/lib/utils";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import { toast } from "@/stores/useToastStore";
 import type { TrackSyncInfo } from "@/stores/useLibraryStore";
@@ -62,38 +63,45 @@ export const TrackRow = React.memo(
     onShowInfo,
   }: TrackRowProps) => {
     const thumbUrl = toAssetUrl(track.thumbnail_path);
+    const likesEnabled = useFeatureFlagsStore((s) => s.likes);
+    const youtubeAccountEnabled = useFeatureFlagsStore((s) => s.youtubeAccount);
     const isLocal = track.origin === "local";
-    const isSyncingLike = !isLocal && syncStatus?.status === "loading";
-    const isSynced = !isLocal && (track.synced || syncStatus?.status === "synced");
+    const isSyncingLike =
+      youtubeAccountEnabled && !isLocal && syncStatus?.status === "loading";
+    const isSynced =
+      youtubeAccountEnabled &&
+      !isLocal &&
+      (track.synced || syncStatus?.status === "synced");
     const isCorrupted = usePlayerStore((s) =>
       s.corruptedTrackIds.includes(track.youtube_id),
     );
 
     // Unificación de estado de Like y Sincronización en el botón de corazón
-    const likeButtonTitle = isLocal
-      ? track.liked
-        ? "Me gusta (Archivo local)"
-        : "Sin Me gusta (Archivo local)"
-      : isSyncingLike
-        ? "Sincronizando con YouTube..."
-        : track.liked
-          ? isSynced
-            ? "Me gusta (Sincronizado con YouTube)"
-            : "Me gusta (Guardado local / No sincronizado)"
-          : isSynced
-            ? "Sin Me gusta (Sincronizado con YouTube)"
-            : "Sin Me gusta (Guardado local / No sincronizado)";
+    const likeButtonTitle =
+      isLocal || !youtubeAccountEnabled
+        ? track.liked
+          ? "Me gusta (Guardado local)"
+          : "Sin Me gusta (Guardado local)"
+        : isSyncingLike
+          ? "Sincronizando con YouTube..."
+          : track.liked
+            ? isSynced
+              ? "Me gusta (Sincronizado con YouTube)"
+              : "Me gusta (Guardado local / No sincronizado)"
+            : isSynced
+              ? "Sin Me gusta (Sincronizado con YouTube)"
+              : "Sin Me gusta (Guardado local / No sincronizado)";
 
     // Estilos de acuerdo al requerimiento:
-    // - borde rojo o rellenado rojo: sincronizado
-    // - borde gris, rellenado gris: local
+    // - borde rojo o rellenado rojo: sincronizado con YouTube
+    // - color primary: like local
     const heartIconClass = isSynced
       ? track.liked
         ? "fill-rose-500 text-rose-500" // Rellenado rojo (sincronizado)
         : "text-rose-500 hover:fill-rose-500/20" // Borde rojo (sincronizado)
       : track.liked
-        ? "fill-muted-foreground text-muted-foreground" // Rellenado gris (local)
-        : "text-muted-foreground/60 hover:text-muted-foreground hover:fill-muted-foreground/20"; // Borde gris (local)
+        ? "fill-primary text-primary" // Rellenado primary (local)
+        : "text-muted-foreground/60 hover:text-primary hover:fill-primary/20"; // Borde gris -> hover primary (local)
 
     // Manejo de reproducción instantánea con doble clic protegiendo controles interactivos
     const handleDoubleClick = React.useCallback(
@@ -198,22 +206,24 @@ export const TrackRow = React.memo(
           className="flex items-center gap-1.5"
           onDoubleClick={(e) => e.stopPropagation()}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled={isSyncingLike}
-            onClick={() => onToggleLike(track.youtube_id, !track.liked)}
-            title={likeButtonTitle}
-            className={`transition-colors ${
-              isSynced ? "hover:bg-rose-500/10" : "hover:bg-muted"
-            }`}
-          >
-            {isSyncingLike ? (
-              <Heart className="h-4 w-4 text-amber-500 fill-amber-500/40 animate-heart-pulse transform-gpu" />
-            ) : (
-              <Heart className={`h-4 w-4 transition-colors ${heartIconClass}`} />
-            )}
-          </Button>
+          {likesEnabled && (
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={isSyncingLike}
+              onClick={() => onToggleLike(track.youtube_id, !track.liked)}
+              title={likeButtonTitle}
+              className={`transition-colors ${
+                isSynced ? "hover:bg-rose-500/10" : "hover:bg-primary/10"
+              }`}
+            >
+              {isSyncingLike ? (
+                <Heart className="h-4 w-4 text-primary fill-primary/40 animate-heart-pulse transform-gpu" />
+              ) : (
+                <Heart className={`h-4 w-4 transition-colors ${heartIconClass}`} />
+              )}
+            </Button>
+          )}
 
           <Button
             variant="ghost"

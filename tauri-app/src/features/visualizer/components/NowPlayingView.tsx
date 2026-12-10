@@ -17,6 +17,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/Primitives";
 import { usePlayerControlTooltips } from "@/hooks/usePlayerControlTooltips";
 import { formatDuration, toAssetUrl } from "@/lib/utils";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { useLibraryStore } from "@/stores/useLibraryStore";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import { useCoverDominantColor } from "../hooks/useCoverDominantColor";
@@ -60,6 +61,8 @@ export const NowPlayingView: React.FC = () => {
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
 
   const toggleLike = useLibraryStore((s) => s.toggleLike);
+  const likesEnabled = useFeatureFlagsStore((s) => s.likes);
+  const youtubeAccountEnabled = useFeatureFlagsStore((s) => s.youtubeAccount);
   const syncStatusByTrack = useLibraryStore((s) => s.syncStatusByTrack);
 
   const activeVisualizerId = useVisualizerStore((s) => s.activeVisualizerId);
@@ -199,16 +202,19 @@ export const NowPlayingView: React.FC = () => {
     ? syncStatusByTrack[currentTrack.youtube_id]
     : undefined;
   const isLocal = currentTrack?.origin === "local";
-  const isSyncingLike = !isLocal && syncStatus?.status === "loading";
+  const isSyncingLike =
+    youtubeAccountEnabled && !isLocal && syncStatus?.status === "loading";
   const isSynced =
-    !isLocal && Boolean(currentTrack?.synced || syncStatus?.status === "synced");
+    youtubeAccountEnabled &&
+    !isLocal &&
+    Boolean(currentTrack?.synced || syncStatus?.status === "synced");
 
   const likeButtonTitle = !currentTrack
     ? ""
-    : isLocal
+    : isLocal || !youtubeAccountEnabled
       ? currentTrack.liked
-        ? "Me gusta (Archivo local)"
-        : "Sin Me gusta (Archivo local)"
+        ? "Me gusta (Guardado local)"
+        : "Sin Me gusta (Guardado local)"
       : isSyncingLike
         ? "Sincronizando con YouTube..."
         : currentTrack.liked
@@ -226,8 +232,8 @@ export const NowPlayingView: React.FC = () => {
         ? "fill-rose-500 text-rose-500" // Rellenado rojo (sincronizado)
         : "text-rose-500 hover:fill-rose-500/20" // Borde rojo (sincronizado)
       : currentTrack.liked
-        ? "fill-muted-foreground text-muted-foreground" // Rellenado gris (local)
-        : "text-muted-foreground/60 hover:text-muted-foreground hover:fill-muted-foreground/20"; // Borde gris (local)
+        ? "fill-primary text-primary" // Rellenado primary (local)
+        : "text-muted-foreground/60 hover:text-primary hover:fill-primary/20"; // Borde gris -> hover primary (local)
 
   // Extraer color dominante de la carátula para iluminación ambiental en el fondo del visualizador
   const thumbnailSrc = useMemo(() => {
@@ -339,7 +345,7 @@ export const NowPlayingView: React.FC = () => {
               </p>
             </div>
 
-            {currentTrack && (
+            {currentTrack && likesEnabled && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -349,11 +355,11 @@ export const NowPlayingView: React.FC = () => {
                 }
                 title={likeButtonTitle}
                 className={`shrink-0 h-10 w-10 transition-colors ${
-                  !currentTrack.liked && isSynced ? "hover:bg-emerald-500/10" : ""
+                  isSynced ? "hover:bg-rose-500/10" : "hover:bg-primary/10"
                 }`}
               >
                 {isSyncingLike ? (
-                  <Heart className="h-6 w-6 text-amber-500 fill-amber-500/40 animate-heart-pulse transform-gpu" />
+                  <Heart className="h-6 w-6 text-primary fill-primary/40 animate-heart-pulse transform-gpu" />
                 ) : (
                   <Heart className={`h-6 w-6 transition-colors ${heartIconClass}`} />
                 )}

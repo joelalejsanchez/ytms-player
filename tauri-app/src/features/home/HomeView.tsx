@@ -29,6 +29,7 @@ import {
   toAssetUrl,
 } from "@/lib/utils";
 import { useDownloadStore } from "@/stores/useDownloadStore";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { useLibraryStore } from "@/stores/useLibraryStore";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import { toast } from "@/stores/useToastStore";
@@ -47,6 +48,8 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({ onNavigate }) => 
   const selectPlaylist = useLibraryStore((s) => s.selectPlaylist);
   const deletePlaylist = useLibraryStore((s) => s.deletePlaylist);
   const toggleLike = useLibraryStore((s) => s.toggleLike);
+  const likesEnabled = useFeatureFlagsStore((s) => s.likes);
+  const youtubeAccountEnabled = useFeatureFlagsStore((s) => s.youtubeAccount);
 
   const [deleteConfirmModal, setDeleteConfirmModal] = useState<{
     isOpen: boolean;
@@ -220,7 +223,12 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({ onNavigate }) => 
       </section>
 
       {/* 2. Métricas y Estadísticas de la Biblioteca */}
-      <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section
+        className={cn(
+          "mb-8 grid grid-cols-2 gap-3 sm:grid-cols-2",
+          likesEnabled ? "lg:grid-cols-4" : "lg:grid-cols-3",
+        )}
+      >
         {/* Total Canciones */}
         <div className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-4 shadow-2xs transition-all hover:border-primary/40">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -268,18 +276,20 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({ onNavigate }) => 
         </div>
 
         {/* Favoritos */}
-        <div className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-4 shadow-2xs transition-all hover:border-primary/40">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-500">
-            <Heart className="h-5 w-5 fill-rose-500/30" />
+        {likesEnabled && (
+          <div className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-4 shadow-2xs transition-all hover:border-primary/40">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Heart className="h-5 w-5 fill-primary/30" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">Favoritos</p>
+              <p className="text-lg font-bold text-foreground">
+                {stats.likedCount.toLocaleString()}
+              </p>
+              <p className="truncate text-2xs text-muted-foreground">Con Me Gusta</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Favoritos</p>
-            <p className="text-lg font-bold text-foreground">
-              {stats.likedCount.toLocaleString()}
-            </p>
-            <p className="truncate text-2xs text-muted-foreground">Con Me Gusta</p>
-          </div>
-        </div>
+        )}
       </section>
 
       {/* 3. Cuadrícula de Playlists con Reproducción Rápida */}
@@ -598,28 +608,39 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({ onNavigate }) => 
                       <span className="text-2xs text-muted-foreground">
                         {formatDuration(track.duration)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void toggleLike(track.youtube_id, !track.liked);
-                        }}
-                        title={track.liked ? "Quitar Me Gusta" : "Me Gusta"}
-                        className="rounded p-1 text-muted-foreground hover:text-rose-500"
-                      >
-                        <Heart
+                      {likesEnabled && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void toggleLike(track.youtube_id, !track.liked);
+                          }}
+                          title={track.liked ? "Quitar Me Gusta" : "Me Gusta"}
                           className={cn(
-                            "h-3.5 w-3.5 transition-colors",
-                            track.origin !== "local" && track.synced
-                              ? track.liked
-                                ? "fill-rose-500 text-rose-500"
-                                : "text-rose-500"
-                              : track.liked
-                                ? "fill-muted-foreground text-muted-foreground"
-                                : "text-muted-foreground/60",
+                            "rounded p-1 text-muted-foreground",
+                            youtubeAccountEnabled &&
+                              track.origin !== "local" &&
+                              track.synced
+                              ? "hover:text-rose-500"
+                              : "hover:text-primary",
                           )}
-                        />
-                      </button>
+                        >
+                          <Heart
+                            className={cn(
+                              "h-3.5 w-3.5 transition-colors",
+                              youtubeAccountEnabled &&
+                                track.origin !== "local" &&
+                                track.synced
+                                ? track.liked
+                                  ? "fill-rose-500 text-rose-500"
+                                  : "text-rose-500"
+                                : track.liked
+                                  ? "fill-primary text-primary"
+                                  : "text-muted-foreground/60",
+                            )}
+                          />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

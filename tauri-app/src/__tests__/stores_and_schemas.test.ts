@@ -15,6 +15,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { WorkspaceSettingsView } from "@/features/workspace/WorkspaceSettingsView";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { NowPlayingView } from "@/features/visualizer/components/NowPlayingView";
+import { useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { useLibraryStore } from "@/stores/useLibraryStore";
 import { useLogStore } from "@/stores/useLogStore";
 import {
@@ -843,6 +844,7 @@ describe("Visualizer API and Registry", () => {
 
 describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
   it("records logs with timestamps and formats text export accurately", async () => {
+    useFeatureFlagsStore.setState({ logLevel: "info" });
     const { useLogStore, logger, formatLogTimestamp } =
       await import("@/stores/useLogStore");
     const store = useLogStore.getState();
@@ -883,6 +885,7 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
   });
 
   it("automatically intercepts toast.error and toast.warning into useLogStore", async () => {
+    useFeatureFlagsStore.setState({ logLevel: "warn" });
     const { useLogStore } = await import("@/stores/useLogStore");
     const { toast } = await import("@/stores/useToastStore");
 
@@ -1362,6 +1365,7 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
 
   describe("Track Origin Discrimination & Local Tracks Likes Handling (TrackRow & useLibraryStore)", () => {
     it("renders local tracks with 'Local' badge and local favorite tooltip without YouTube watch link", () => {
+      useFeatureFlagsStore.setState({ likes: true, youtubeAccount: false });
       const localTrack: Track = {
         ...sampleTrack,
         id: 99,
@@ -1388,13 +1392,14 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       );
 
       expect(screen.getByText("Local")).toBeInTheDocument();
-      expect(screen.getByTitle("Me gusta (Archivo local)")).toBeInTheDocument();
+      expect(screen.getByTitle("Me gusta (Guardado local)")).toBeInTheDocument();
       const heartIcon = container.querySelector("svg.lucide-heart");
-      expect(heartIcon?.getAttribute("class")).toContain("fill-muted-foreground");
-      expect(heartIcon?.getAttribute("class")).toContain("text-muted-foreground");
+      expect(heartIcon?.getAttribute("class")).toContain("fill-primary");
+      expect(heartIcon?.getAttribute("class")).toContain("text-primary");
     });
 
     it("renders synced tracks with red filled heart when liked and red border when not liked", () => {
+      useFeatureFlagsStore.setState({ likes: true, youtubeAccount: true });
       const syncedTrack: Track = {
         ...sampleTrack,
         id: 101,
@@ -1509,6 +1514,7 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
     });
 
     it("does not trigger onPlay when double clicking interactive action controls (like, enqueue, playlist menu, action menu)", () => {
+      useFeatureFlagsStore.setState({ likes: true, youtubeAccount: true });
       const onPlay = vi.fn();
       const onToggleLike = vi.fn();
       const onEnqueue = vi.fn();
@@ -2763,6 +2769,7 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
 
   describe("Sidebar Diagnostics Relocation & Error Badge", () => {
     it("removes direct bug button from sidebar and renders reactive error badge on Configuración button when errors exist", () => {
+      useFeatureFlagsStore.setState({ logs: true });
       useLogStore.setState({
         logs: [],
       });
@@ -3004,6 +3011,131 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       expect(infoItem).toBeInTheDocument();
       fireEvent.click(infoItem);
       expect(onShowInfo).toHaveBeenCalledWith(mockTrack);
+    });
+  });
+
+  describe("Feature Flags System (useFeatureFlagsStore & WorkspaceSettingsView)", () => {
+    beforeEach(() => {
+      useFeatureFlagsStore.getState().resetDefaults();
+      useLogStore.getState().clearLogs();
+    });
+
+    it("defaults likes, youtubeAccount and logs to false and logLevel to error", () => {
+      const state = useFeatureFlagsStore.getState();
+      expect(state.likes).toBe(false);
+      expect(state.youtubeAccount).toBe(false);
+      expect(state.logs).toBe(false);
+      expect(state.logLevel).toBe("error");
+    });
+
+    it("opens FeatureFlagsModal on double-clicking version badge in WorkspaceSettingsView and toggles sections", () => {
+      const { getAllByTitle, getByRole, queryByText, getByText } = render(
+        React.createElement(WorkspaceSettingsView, null),
+      );
+
+      // Por defecto Cuenta de YouTube y Error Logs están ocultos
+      expect(queryByText("Cuenta de YouTube")).toBeNull();
+      expect(queryByText("Diagnóstico y Registro de Errores (Error Logs)")).toBeNull();
+
+      // Doble clic en el badge de versión abre el panel de Feature Flags
+      const versionBadges = getAllByTitle("Doble clic para abrir Feature Flags");
+      fireEvent.doubleClick(versionBadges[0]);
+
+      expect(getByRole("dialog", { name: /Feature Flags/i })).toBeInTheDocument();
+
+      // Activar switches de Cuenta de YouTube y Logs
+      const ytSwitch = getByRole("switch", { name: /Activar Cuenta de YouTube/i });
+      const logsSwitch = getByRole("switch", { name: /Activar Logs/i });
+      expect(ytSwitch).toHaveAttribute("aria-checked", "false");
+      expect(logsSwitch).toHaveAttribute("aria-checked", "false");
+
+      fireEvent.click(ytSwitch);
+      fireEvent.click(logsSwitch);
+
+      expect(ytSwitch).toHaveAttribute("aria-checked", "true");
+      expect(logsSwitch).toHaveAttribute("aria-checked", "true");
+
+      // Cerrar modal y verificar que ahora ambas secciones son visibles
+      fireEvent.click(getByRole("button", { name: /^Cerrar$/i }));
+      expect(getByText("Cuenta de YouTube")).toBeInTheDocument();
+      expect(
+        getByText("Diagnóstico y Registro de Errores (Error Logs)"),
+      ).toBeInTheDocument();
+    });
+
+    it("enforces log-level threshold in useLogStore", () => {
+      useFeatureFlagsStore.getState().setLogLevel("error");
+      useLogStore.getState().addLog({ level: "info", title: "Info ignored" });
+      useLogStore.getState().addLog({ level: "warn", title: "Warn ignored" });
+      useLogStore.getState().addLog({ level: "error", title: "Error kept" });
+      expect(useLogStore.getState().logs).toHaveLength(1);
+      expect(useLogStore.getState().logs[0].level).toBe("error");
+
+      useLogStore.getState().clearLogs();
+      useFeatureFlagsStore.getState().setLogLevel("warn");
+      useLogStore.getState().addLog({ level: "info", title: "Info still ignored" });
+      useLogStore.getState().addLog({ level: "warn", title: "Warn kept" });
+      useLogStore.getState().addLog({ level: "error", title: "Error kept" });
+      expect(useLogStore.getState().logs).toHaveLength(2);
+    });
+
+    it("hides like button in TrackRow when likes flag is disabled and shows primary color when enabled locally", () => {
+      const mockTrack: Track = {
+        id: 200,
+        youtube_id: "ff_track_01",
+        title: "Flagged Track",
+        artist: "Flagged Artist",
+        duration: 180,
+        audio_path: "/music/ff_track_01.mp3",
+        thumbnail_path: "/music/ff_track_01.jpg",
+        file_extension: "mp3",
+        file_size: 1024,
+        liked: true,
+        synced: true,
+        origin: "youtube",
+        is_missing: false,
+        published_at: null,
+        created_at: "2026-12-10T00:00:00Z",
+      };
+
+      const { container, rerender } = render(
+        React.createElement(TrackRow, {
+          track: mockTrack,
+          isCurrent: false,
+          isPlaying: false,
+          playlists: [],
+          onPlay: vi.fn(),
+          onEnqueue: vi.fn(),
+          onToggleLike: vi.fn(),
+          onDelete: vi.fn(),
+          onTogglePlaylist: vi.fn(),
+        }),
+      );
+
+      // likes=false por defecto -> no debe renderizar el corazón
+      expect(container.querySelector("svg.lucide-heart")).toBeNull();
+
+      // Activar likes con youtubeAccount=false -> corazón en color primary (sync local)
+      act(() => {
+        useFeatureFlagsStore.getState().setFlag("likes", true);
+      });
+      rerender(
+        React.createElement(TrackRow, {
+          track: mockTrack,
+          isCurrent: false,
+          isPlaying: false,
+          playlists: [],
+          onPlay: vi.fn(),
+          onEnqueue: vi.fn(),
+          onToggleLike: vi.fn(),
+          onDelete: vi.fn(),
+          onTogglePlaylist: vi.fn(),
+        }),
+      );
+      const heart = container.querySelector("svg.lucide-heart");
+      expect(heart).not.toBeNull();
+      expect(heart?.getAttribute("class")).toContain("fill-primary");
+      expect(heart?.getAttribute("class")).toContain("text-primary");
     });
   });
 });

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { isTauriEnvironment } from "@/lib/utils";
 import { tauriApi } from "@/services/tauriIpc";
+import { isLogLevelAllowed, useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 
 export type LogLevel = "error" | "warn" | "info";
 
@@ -98,6 +99,11 @@ export const useLogStore = create<LogState>((set, get) => ({
       context,
       details,
     };
+
+    const maxLogLevel = useFeatureFlagsStore.getState().logLevel;
+    if (!isLogLevelAllowed(level, maxLogLevel)) {
+      return newEntry;
+    }
 
     set((state) => {
       const nextLogs = [...state.logs.slice(-(MAX_LOGS - 1)), newEntry];

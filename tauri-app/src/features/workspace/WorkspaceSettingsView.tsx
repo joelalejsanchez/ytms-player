@@ -31,6 +31,7 @@ import {
 import React, { useCallback, useEffect, useState } from "react";
 import { AppLogo } from "@/components/AppLogo";
 import { APP_INFO, APP_VERSION } from "@/config/version";
+import { FeatureFlagsModal } from "@/features/workspace/FeatureFlagsModal";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
@@ -38,6 +39,7 @@ import { Badge, Button, Input, RadioButton } from "@/components/ui/Primitives";
 import { cn } from "@/lib/utils";
 import { tauriApi } from "@/services/tauriIpc";
 import { useDownloadStore } from "@/stores/useDownloadStore";
+import { isLogLevelAllowed, useFeatureFlagsStore } from "@/stores/useFeatureFlagsStore";
 import { useLibraryStore } from "@/stores/useLibraryStore";
 import { useLogStore } from "@/stores/useLogStore";
 import { getAllVisualizers, useVisualizerStore } from "@/features/visualizer";
@@ -256,8 +258,18 @@ export const WorkspaceSettingsView = React.memo(() => {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<string | null>(null);
 
+  // Estados para Feature Flags
+  const youtubeAccountEnabled = useFeatureFlagsStore((s) => s.youtubeAccount);
+  const logsEnabled = useFeatureFlagsStore((s) => s.logs);
+  const maxLogLevel = useFeatureFlagsStore((s) => s.logLevel);
+  const [isFeatureFlagsOpen, setIsFeatureFlagsOpen] = useState(false);
+
   // Estados para Registro de Errores (Error Logs)
-  const errorLogs = useLogStore((s) => s.logs);
+  const rawErrorLogs = useLogStore((s) => s.logs);
+  const errorLogs = React.useMemo(
+    () => rawErrorLogs.filter((l) => isLogLevelAllowed(l.level, maxLogLevel)),
+    [rawErrorLogs, maxLogLevel],
+  );
   const setOpenLogModal = useLogStore((s) => s.setOpenModal);
   const clearErrorLogs = useLogStore((s) => s.clearLogs);
   const openLogsFolder = useLogStore((s) => s.openLogsFolder);
@@ -296,15 +308,16 @@ export const WorkspaceSettingsView = React.memo(() => {
     }
   }, [appSettings?.cookies_file_path]);
 
-  // Actualizar estado OAuth automáticamente al enfocar la app
+  // Actualizar estado OAuth automáticamente al enfocar la app (solo si Cuenta de YouTube está habilitada)
   useEffect(() => {
+    if (!youtubeAccountEnabled) return;
     void checkOAuthStatus();
     const onFocus = () => {
       void checkOAuthStatus();
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [checkOAuthStatus]);
+  }, [checkOAuthStatus, youtubeAccountEnabled]);
 
   /* ================== HANDLERS: PERSONALIZACIÓN ================== */
   const handleSelectPalette = useCallback(
@@ -516,7 +529,12 @@ export const WorkspaceSettingsView = React.memo(() => {
                 <h2 className="text-base font-bold tracking-tight text-foreground">
                   {APP_INFO.name}
                 </h2>
-                <Badge tone="info" className="font-mono text-xs">
+                <Badge
+                  tone="info"
+                  className="font-mono text-xs cursor-pointer select-none"
+                  onDoubleClick={() => setIsFeatureFlagsOpen(true)}
+                  title="Doble clic para abrir Feature Flags"
+                >
                   v{APP_VERSION}
                 </Badge>
               </div>
@@ -570,7 +588,12 @@ export const WorkspaceSettingsView = React.memo(() => {
               </p>
             </div>
           </div>
-          <Badge tone="info" className="font-mono">
+          <Badge
+            tone="info"
+            className="font-mono cursor-pointer select-none"
+            onDoubleClick={() => setIsFeatureFlagsOpen(true)}
+            title="Doble clic para abrir Feature Flags"
+          >
             v{APP_VERSION}
           </Badge>
         </div>
@@ -859,10 +882,17 @@ export const WorkspaceSettingsView = React.memo(() => {
       {/* 2. SECCIONES EN PARALELO: WORKSPACES Y CUENTA DE YOUTUBE       */}
       {/* ============================================================== */}
       <div
-        className="grid gap-6 items-stretch w-full"
-        style={{
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
-        }}
+        className={cn(
+          "grid gap-6 items-stretch w-full",
+          !youtubeAccountEnabled && "grid-cols-1",
+        )}
+        style={
+          youtubeAccountEnabled
+            ? {
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))",
+              }
+            : undefined
+        }
       >
         {/* Sub-sección: Workspaces */}
         <div className="flex flex-col space-y-4 rounded-xl border border-border bg-card p-5 h-full">
@@ -996,174 +1026,176 @@ export const WorkspaceSettingsView = React.memo(() => {
           </div>
         </div>
 
-        {/* Sub-sección: Cuenta de YouTube */}
-        <div className="flex flex-col space-y-5 rounded-xl border border-border bg-card p-5 h-full">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <KeyRound className="h-5 w-5 text-primary shrink-0" />
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-foreground">
-                  Cuenta de YouTube
-                </h3>
-                <p className="text-xs text-muted-foreground truncate">
-                  Conecta tu cuenta para sincronizar favoritos y acceder a contenido
-                </p>
+        {/* Sub-sección: Cuenta de YouTube (controlada por feature flag) */}
+        {youtubeAccountEnabled && (
+          <div className="flex flex-col space-y-5 rounded-xl border border-border bg-card p-5 h-full">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <KeyRound className="h-5 w-5 text-primary shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold text-foreground">
+                    Cuenta de YouTube
+                  </h3>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Conecta tu cuenta para sincronizar favoritos y acceder a contenido
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {oauthStatus?.mock_mode && <Badge tone="warning">Modo Prueba</Badge>}
+                <Badge tone={oauthStatus?.authenticated ? "success" : "default"}>
+                  {oauthStatus?.authenticated ? "Conectado" : "No conectado"}
+                </Badge>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {oauthStatus?.mock_mode && <Badge tone="warning">Modo Prueba</Badge>}
-              <Badge tone={oauthStatus?.authenticated ? "success" : "default"}>
-                {oauthStatus?.authenticated ? "Conectado" : "No conectado"}
-              </Badge>
-            </div>
-          </div>
 
-          {/* OAuth / Google Account */}
-          <div className="space-y-3 flex-1">
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Sincronización con YouTube
-              </h4>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Sincroniza tus canciones con Me gusta directamente con tu cuenta de
-                YouTube.
-              </p>
-            </div>
+            {/* OAuth / Google Account */}
+            <div className="space-y-3 flex-1">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Sincronización con YouTube
+                </h4>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Sincroniza tus canciones con Me gusta directamente con tu cuenta de
+                  YouTube.
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isConnectingOAuth || isLoggingOutOAuth}
-                onClick={() => void handleConnectOAuth()}
-              >
-                {isConnectingOAuth ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ExternalLink className="h-4 w-4" />
-                )}
-                {isConnectingOAuth
-                  ? "Conectando..."
-                  : oauthStatus?.authenticated
-                    ? "Reconectar cuenta"
-                    : "Conectar con Google"}
-              </Button>
-
-              {oauthStatus?.authenticated && (
+              <div className="flex flex-wrap items-center gap-2.5">
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-destructive/40 text-destructive hover:bg-destructive/10"
-                  disabled={isLoggingOutOAuth || isConnectingOAuth}
-                  onClick={() => void handleLogoutOAuth()}
+                  disabled={isConnectingOAuth || isLoggingOutOAuth}
+                  onClick={() => void handleConnectOAuth()}
                 >
-                  {isLoggingOutOAuth ? (
+                  {isConnectingOAuth ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : null}
-                  {isLoggingOutOAuth ? "Cerrando..." : "Cerrar sesión"}
+                  ) : (
+                    <ExternalLink className="h-4 w-4" />
+                  )}
+                  {isConnectingOAuth
+                    ? "Conectando..."
+                    : oauthStatus?.authenticated
+                      ? "Reconectar cuenta"
+                      : "Conectar con Google"}
                 </Button>
-              )}
 
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isCheckingOAuth}
-                onClick={() => void handleCheckOAuth()}
-              >
-                <RefreshCw
-                  className={cn("h-4 w-4", isCheckingOAuth && "animate-spin")}
-                />
-                {isCheckingOAuth ? "Comprobando..." : "Comprobar estado"}
-              </Button>
-            </div>
-          </div>
-
-          {/* Cookies */}
-          <div className="space-y-3 pt-3 border-t border-border/60">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Archivo de cookies
-                </h4>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Permite descargar canciones con restricción de edad o contenido
-                  exclusivo
-                </p>
-              </div>
-              <Badge tone={appSettings?.cookies_file_path ? "success" : "default"}>
-                {appSettings?.cookies_file_path ? "Configurado" : "Opcional"}
-              </Badge>
-            </div>
-
-            <div className="flex items-center gap-2 w-full">
-              <Input
-                value={cookiesInput}
-                onChange={(e) => setCookiesInput(e.target.value)}
-                readOnly={!isEditingCookies}
-                disabled={!isEditingCookies}
-                placeholder="Ruta de tu archivo de cookies..."
-                aria-label="Ruta de archivo cookies"
-                className={cn(
-                  "flex-1 w-full font-mono text-xs",
-                  !isEditingCookies &&
-                    "bg-muted/40 cursor-not-allowed opacity-80 text-foreground",
-                )}
-              />
-
-              {!isEditingCookies ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="icon"
-                  onClick={() => setIsEditingCookies(true)}
-                  title="Editar ruta de cookies"
-                >
-                  <Edit2 className="h-4 w-4" />
-                </Button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => void handleBrowseCookies()}
-                    title="Examinar archivo de cookies"
-                  >
-                    <FolderOpen className="h-4 w-4" />
-                    <span>Buscar</span>
-                  </Button>
-
+                {oauthStatus?.authenticated && (
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={isImportingCookies}
-                    onClick={() => void handleImportCookies()}
+                    className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                    disabled={isLoggingOutOAuth || isConnectingOAuth}
+                    onClick={() => void handleLogoutOAuth()}
                   >
-                    {isImportingCookies ? (
+                    {isLoggingOutOAuth ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Cookie className="h-4 w-4" />
-                    )}
-                    <span>
-                      {isImportingCookies ? "Guardando..." : "Guardar cookies"}
-                    </span>
+                    ) : null}
+                    {isLoggingOutOAuth ? "Cerrando..." : "Cerrar sesión"}
                   </Button>
+                )}
 
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isCheckingOAuth}
+                  onClick={() => void handleCheckOAuth()}
+                >
+                  <RefreshCw
+                    className={cn("h-4 w-4", isCheckingOAuth && "animate-spin")}
+                  />
+                  {isCheckingOAuth ? "Comprobando..." : "Comprobar estado"}
+                </Button>
+              </div>
+            </div>
+
+            {/* Cookies */}
+            <div className="space-y-3 pt-3 border-t border-border/60">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Archivo de cookies
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Permite descargar canciones con restricción de edad o contenido
+                    exclusivo
+                  </p>
+                </div>
+                <Badge tone={appSettings?.cookies_file_path ? "success" : "default"}>
+                  {appSettings?.cookies_file_path ? "Configurado" : "Opcional"}
+                </Badge>
+              </div>
+
+              <div className="flex items-center gap-2 w-full">
+                <Input
+                  value={cookiesInput}
+                  onChange={(e) => setCookiesInput(e.target.value)}
+                  readOnly={!isEditingCookies}
+                  disabled={!isEditingCookies}
+                  placeholder="Ruta de tu archivo de cookies..."
+                  aria-label="Ruta de archivo cookies"
+                  className={cn(
+                    "flex-1 w-full font-mono text-xs",
+                    !isEditingCookies &&
+                      "bg-muted/40 cursor-not-allowed opacity-80 text-foreground",
+                  )}
+                />
+
+                {!isEditingCookies ? (
                   <Button
                     type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setCookiesInput(appSettings?.cookies_file_path ?? "");
-                      setIsEditingCookies(false);
-                    }}
-                    disabled={isImportingCookies}
+                    variant="secondary"
+                    size="icon"
+                    onClick={() => setIsEditingCookies(true)}
+                    title="Editar ruta de cookies"
                   >
-                    Cancelar
+                    <Edit2 className="h-4 w-4" />
                   </Button>
-                </div>
-              )}
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void handleBrowseCookies()}
+                      title="Examinar archivo de cookies"
+                    >
+                      <FolderOpen className="h-4 w-4" />
+                      <span>Buscar</span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isImportingCookies}
+                      onClick={() => void handleImportCookies()}
+                    >
+                      {isImportingCookies ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Cookie className="h-4 w-4" />
+                      )}
+                      <span>
+                        {isImportingCookies ? "Guardando..." : "Guardar cookies"}
+                      </span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setCookiesInput(appSettings?.cookies_file_path ?? "");
+                        setIsEditingCookies(false);
+                      }}
+                      disabled={isImportingCookies}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* ============================================================== */}
@@ -1342,140 +1374,148 @@ export const WorkspaceSettingsView = React.memo(() => {
       {/* ============================================================== */}
       {/* 4. SECCIÓN: DIAGNÓSTICO Y REGISTRO DE ERRORES (ERROR LOGS)     */}
       {/* ============================================================== */}
-      <div className="space-y-5 rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Bug className="h-5 w-5 text-primary shrink-0" />
-            <div className="min-w-0">
-              <h3 className="text-base font-semibold text-foreground">
-                Diagnóstico y Registro de Errores (Error Logs)
-              </h3>
-              <p className="text-xs text-muted-foreground truncate">
-                Historial cronológico con fecha y hora de todos los fallos y avisos de
-                la sesión
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {errorLogs.filter((l) => l.level === "error").length > 0 ? (
-              <Badge tone="danger">
-                {errorLogs.filter((l) => l.level === "error").length} errores
-                registrados
-              </Badge>
-            ) : (
-              <Badge tone="success">0 errores en sesión</Badge>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void openLogsFolder()}
-              className="gap-1.5 text-xs"
-              title="Abrir carpeta física /logs del workspace"
-            >
-              <FolderOpen className="h-3.5 w-3.5" />
-              <span>Abrir /logs</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setOpenLogModal(true)}
-              className="gap-1.5 text-xs"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>Ver registro completo</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* Resumen interactivo de registros */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground gap-2">
-            <span className="truncate">
-              Archivo físico:{" "}
-              <code className="text-foreground bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono">
-                /logs/app.log
-              </code>{" "}
-              (Límite optimizado: 1 MB con rotación automática)
-            </span>
-            {errorLogs.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={clearErrorLogs}
-                className="h-7 text-xs text-muted-foreground hover:text-destructive gap-1"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Limpiar registro</span>
-              </Button>
-            )}
-          </div>
-
-          {errorLogs.length === 0 ? (
-            <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border text-muted-foreground text-xs bg-muted/10">
-              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
-              <div>
-                <p className="font-semibold text-foreground">
-                  No hay incidentes ni errores registrados en esta sesión.
-                </p>
-                <p className="text-muted-foreground text-[11px] mt-0.5">
-                  Si ocurre algún error en segundo plano o se muestra un aviso toast, se
-                  registrará aquí con su fecha, hora exacta y contexto.
+      {logsEnabled && (
+        <div className="space-y-5 rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Bug className="h-5 w-5 text-primary shrink-0" />
+              <div className="min-w-0">
+                <h3 className="text-base font-semibold text-foreground">
+                  Diagnóstico y Registro de Errores (Error Logs)
+                </h3>
+                <p className="text-xs text-muted-foreground truncate">
+                  Historial cronológico con fecha y hora de todos los fallos y avisos de
+                  la sesión
                 </p>
               </div>
             </div>
-          ) : (
-            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-              {errorLogs
-                .slice(-3)
-                .reverse()
-                .map((entry) => (
-                  <div
-                    key={entry.id}
-                    onClick={() => setOpenLogModal(true)}
-                    className="flex cursor-pointer items-start justify-between gap-3 p-3 rounded-lg border border-border bg-muted/20 hover:border-primary/50 transition font-mono text-xs select-none"
-                  >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold text-foreground bg-muted px-1.5 py-0.5 rounded border border-border">
-                          [{entry.formattedTime}]
-                        </span>
-                        <span
-                          className={cn(
-                            "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded",
-                            entry.level === "error"
-                              ? "bg-destructive/20 text-destructive"
-                              : entry.level === "warn"
-                                ? "bg-amber-500/20 text-amber-500"
-                                : "bg-sky-500/20 text-sky-500",
-                          )}
-                        >
-                          {entry.level}
-                        </span>
-                        {entry.context && (
-                          <span className="text-[10px] text-muted-foreground">
-                            [{entry.context}]
+
+            <div className="flex items-center gap-2 shrink-0">
+              {errorLogs.filter((l) => l.level === "error").length > 0 ? (
+                <Badge tone="danger">
+                  {errorLogs.filter((l) => l.level === "error").length} errores
+                  registrados
+                </Badge>
+              ) : (
+                <Badge tone="success">0 errores en sesión</Badge>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void openLogsFolder()}
+                className="gap-1.5 text-xs"
+                title="Abrir carpeta física /logs del workspace"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                <span>Abrir /logs</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setOpenLogModal(true)}
+                className="gap-1.5 text-xs"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Ver registro completo</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Resumen interactivo de registros */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground gap-2">
+              <span className="truncate">
+                Archivo físico:{" "}
+                <code className="text-foreground bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono">
+                  /logs/app.log
+                </code>{" "}
+                (Límite optimizado: 1 MB con rotación automática)
+              </span>
+              {errorLogs.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearErrorLogs}
+                  className="h-7 text-xs text-muted-foreground hover:text-destructive gap-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Limpiar registro</span>
+                </Button>
+              )}
+            </div>
+
+            {errorLogs.length === 0 ? (
+              <div className="flex items-center gap-3 p-4 rounded-xl border border-dashed border-border text-muted-foreground text-xs bg-muted/10">
+                <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+                <div>
+                  <p className="font-semibold text-foreground">
+                    No hay incidentes ni errores registrados en esta sesión.
+                  </p>
+                  <p className="text-muted-foreground text-[11px] mt-0.5">
+                    Si ocurre algún error en segundo plano o se muestra un aviso toast,
+                    se registrará aquí con su fecha, hora exacta y contexto.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {errorLogs
+                  .slice(-3)
+                  .reverse()
+                  .map((entry) => (
+                    <div
+                      key={entry.id}
+                      onClick={() => setOpenLogModal(true)}
+                      className="flex cursor-pointer items-start justify-between gap-3 p-3 rounded-lg border border-border bg-muted/20 hover:border-primary/50 transition font-mono text-xs select-none"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold text-foreground bg-muted px-1.5 py-0.5 rounded border border-border">
+                            [{entry.formattedTime}]
                           </span>
+                          <span
+                            className={cn(
+                              "text-[10px] uppercase font-bold px-1.5 py-0.5 rounded",
+                              entry.level === "error"
+                                ? "bg-destructive/20 text-destructive"
+                                : entry.level === "warn"
+                                  ? "bg-amber-500/20 text-amber-500"
+                                  : "bg-sky-500/20 text-sky-500",
+                            )}
+                          >
+                            {entry.level}
+                          </span>
+                          {entry.context && (
+                            <span className="text-[10px] text-muted-foreground">
+                              [{entry.context}]
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-semibold text-foreground truncate mt-1">
+                          {entry.title}
+                        </p>
+                        {entry.description && (
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {entry.description}
+                          </p>
                         )}
                       </div>
-                      <p className="font-semibold text-foreground truncate mt-1">
-                        {entry.title}
-                      </p>
-                      {entry.description && (
-                        <p className="text-[11px] text-muted-foreground truncate">
-                          {entry.description}
-                        </p>
-                      )}
                     </div>
-                  </div>
-                ))}
-            </div>
-          )}
+                  ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Panel de Feature Flags */}
+      <FeatureFlagsModal
+        isOpen={isFeatureFlagsOpen}
+        onClose={() => setIsFeatureFlagsOpen(false)}
+      />
 
       {/* Modal de error al agregar workspace */}
       <ConfirmationModal
