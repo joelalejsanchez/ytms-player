@@ -110,6 +110,11 @@ func TestYtDlpAdapter_ProgressAndMetadata(t *testing.T) {
 	if len(items) != 1 || items[0].YouTubeID != "dQw4w9WgXcQ" {
 		t.Fatalf("unexpected metadata items: %+v", items)
 	}
+	for _, arg := range execMock.lastArgs {
+		if arg == "--no-call-home" {
+			t.Fatalf("deprecated flag --no-call-home must not be passed to yt-dlp")
+		}
+	}
 
 	var progressUpdates []domain.ProgressEvent
 	downloaded, err := adapter.DownloadTrack(

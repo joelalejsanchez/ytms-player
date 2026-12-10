@@ -64,7 +64,6 @@ func (a *YtDlpAdapter) FetchMetadata(ctx context.Context, rawURL string, start i
 		"--dump-json",
 		"--flat-playlist",
 		"--no-warnings",
-		"--no-call-home",
 	}
 	if start > 0 && end >= start {
 		args = append(args, "--playlist-items", fmt.Sprintf("%d:%d", start, end))
@@ -118,7 +117,6 @@ func (a *YtDlpAdapter) SearchTracks(ctx context.Context, query string, limit int
 		"--dump-json",
 		"--flat-playlist",
 		"--no-warnings",
-		"--no-call-home",
 	}
 	args = a.appendCookieArgs(args)
 	args = append(args, "--", searchArg)

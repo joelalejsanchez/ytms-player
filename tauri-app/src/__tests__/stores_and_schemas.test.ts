@@ -2359,6 +2359,73 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
 
       previewSpy.mockRestore();
     });
+
+    it("does not save target_id as youtube_playlist_id when preview content_type is video", async () => {
+      const previewSpy = vi.spyOn(tauriApi, "previewPlaylistUrl").mockResolvedValue({
+        target_id: "F4i3O7T488I",
+        playlist_title: "",
+        content_type: "video",
+        items: [
+          {
+            youtube_id: "F4i3O7T488I",
+            title: "Single Video Track",
+            artist: "Rayos Laser",
+            duration: 246,
+          },
+        ],
+        has_more: false,
+        start_index: 1,
+        end_index: 1,
+        total_tracks: 1,
+      });
+
+      const createPlaylistSpy = vi.spyOn(tauriApi, "createPlaylist").mockResolvedValue({
+        id: 77,
+        title: "Mi Lista Local",
+        youtube_playlist_id: null,
+        created_at: "2026-12-10T00:00:00Z",
+        track_count: 0,
+        cover_path: null,
+      });
+      const syncSpy = vi.spyOn(tauriApi, "syncPlaylistTracks").mockResolvedValue(1);
+      const downloadSpy = vi
+        .spyOn(tauriApi, "startDownload")
+        .mockResolvedValue({} as never);
+
+      const { getByRole, getByPlaceholderText } = render(
+        React.createElement(PlaylistImportModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          url: "https://www.youtube.com/watch?v=F4i3O7T488I",
+          audioFormat: "mp3",
+          onSuccess: vi.fn().mockResolvedValue(undefined),
+        }),
+      );
+
+      await screen.findByText("Single Video Track");
+
+      fireEvent.click(getByRole("button", { name: /Siguiente/i }));
+
+      const newRadio = getByRole("radio", { name: /Crear nueva playlist/i });
+      fireEvent.click(newRadio);
+
+      const titleInput = getByPlaceholderText(/Nombre de la nueva playlist/i);
+      fireEvent.change(titleInput, { target: { value: "Mi Lista Local" } });
+
+      const confirmBtn = getByRole("button", {
+        name: /Descargar 1 cargadas y Sincronizar/i,
+      });
+      await act(async () => {
+        fireEvent.click(confirmBtn);
+      });
+
+      expect(createPlaylistSpy).toHaveBeenCalledWith("Mi Lista Local", undefined);
+
+      previewSpy.mockRestore();
+      createPlaylistSpy.mockRestore();
+      syncSpy.mockRestore();
+      downloadSpy.mockRestore();
+    });
   });
 
   describe("Personalization Collapsible Sections (WorkspaceSettingsView & CollapsibleSection)", () => {

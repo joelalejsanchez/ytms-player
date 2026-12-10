@@ -322,9 +322,12 @@ export const PlaylistImportModal: React.FC<PlaylistImportModalProps> = ({
       setSelectedTrackIds(defaultSelected);
 
       // Si existe una playlist local asociada al mismo youtube_playlist_id o mismo título, seleccionarla
+      const resolvedYoutubePlaylistId =
+        data.content_type === "playlist" ? data.target_id : undefined;
       const matched = playlists.find(
         (p) =>
-          (data.target_id && p.youtube_playlist_id === data.target_id) ||
+          (resolvedYoutubePlaylistId &&
+            p.youtube_playlist_id === resolvedYoutubePlaylistId) ||
           (data.playlist_title &&
             p.title.trim().toLowerCase() === data.playlist_title.trim().toLowerCase()),
       );
@@ -405,9 +408,11 @@ export const PlaylistImportModal: React.FC<PlaylistImportModalProps> = ({
       if (destination === "new") {
         const titleToUse =
           newTitle.trim() || previewData.playlist_title?.trim() || "Playlist";
+        const youtubePlaylistIdToSave =
+          previewData.content_type === "playlist" ? previewData.target_id : undefined;
         const created = await tauriApi.createPlaylist(
           titleToUse,
-          previewData.target_id,
+          youtubePlaylistIdToSave,
         );
         targetId = created.id;
       } else if (destination === "existing") {

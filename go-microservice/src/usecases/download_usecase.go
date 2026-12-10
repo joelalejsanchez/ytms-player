@@ -60,6 +60,7 @@ func (uc *DownloadUseCase) PreviewURL(ctx context.Context, rawURL string, start 
 
 	previewItems := make([]domain.PlaylistPreviewItem, 0, len(items))
 	playlistTitle := ""
+	resolvedPlaylistID := ""
 	var totalTracks *int
 
 	for _, item := range items {
@@ -69,12 +70,22 @@ func (uc *DownloadUseCase) PreviewURL(ctx context.Context, rawURL string, start 
 		if playlistTitle == "" && item.PlaylistTitle != "" {
 			playlistTitle = item.PlaylistTitle
 		}
+		if resolvedPlaylistID == "" {
+			if plID := strings.TrimSpace(item.PlaylistID); plID != "" {
+				resolvedPlaylistID = plID
+			}
+		}
 		previewItems = append(previewItems, domain.PlaylistPreviewItem{
 			YouTubeID: item.YouTubeID,
 			Title:     item.Title,
 			Artist:    item.Artist,
 			Duration:  item.Duration,
 		})
+	}
+
+	if resolvedPlaylistID != "" && domain.ValidatePlaylistID(resolvedPlaylistID) == nil {
+		contentType = domain.ContentPlaylist
+		targetID = resolvedPlaylistID
 	}
 
 	endIdx := start

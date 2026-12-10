@@ -294,3 +294,75 @@ func TestHealthUseCase(t *testing.T) {
 		t.Errorf("unexpected health status: %+v", status)
 	}
 }
+
+func TestDownloadUseCase_PreviewURL_ResolvesPlaylistIDFromWatchURL(t *testing.T) {
+	downloader := &mockDownloader{
+		metadataItems: []domain.RawDownloadedItem{
+			{
+				YouTubeID:     "F4i3O7T488I",
+				Title:         "Track 1",
+				Artist:        "Artist 1",
+				Duration:      246,
+				PlaylistID:    "PL1234567890ABCDEF",
+				PlaylistTitle: "Mi Playlist Real",
+			},
+			{
+				YouTubeID:     "BSVVCq-5qWQ",
+				Title:         "Track 2",
+				Artist:        "Artist 1",
+				Duration:      255,
+				PlaylistID:    "PL1234567890ABCDEF",
+				PlaylistTitle: "Mi Playlist Real",
+			},
+		},
+	}
+
+	uc := NewDownloadUseCase(downloader, &mockAudioProcessor{}, &mockBroker{}, &mockPathResolver{}, 1, 4)
+	defer uc.Shutdown()
+
+	resp, err := uc.PreviewURL(
+		context.Background(),
+		"https://www.youtube.com/watch?v=F4i3O7T488I&list=PL1234567890ABCDEF",
+		1,
+		50,
+	)
+	if err != nil {
+		t.Fatalf("PreviewURL failed: %v", err)
+	}
+	if resp.ContentType != domain.ContentPlaylist {
+		t.Errorf("expected content type %q, got %q", domain.ContentPlaylist, resp.ContentType)
+	}
+	if resp.TargetID != "PL1234567890ABCDEF" {
+		t.Errorf("expected target ID PL1234567890ABCDEF, got %q", resp.TargetID)
+	}
+	if resp.PlaylistTitle != "Mi Playlist Real" {
+		t.Errorf("expected playlist title %q, got %q", "Mi Playlist Real", resp.PlaylistTitle)
+	}
+}
+
+func TestDownloadUseCase_PreviewURL_KeepsVideoTypeWhenNoPlaylistID(t *testing.T) {
+	downloader := &mockDownloader{
+		metadataItems: []domain.RawDownloadedItem{
+			{
+				YouTubeID: "F4i3O7T488I",
+				Title:     "Single Track",
+				Artist:    "Artist 1",
+				Duration:  246,
+			},
+		},
+	}
+
+	uc := NewDownloadUseCase(downloader, &mockAudioProcessor{}, &mockBroker{}, &mockPathResolver{}, 1, 4)
+	defer uc.Shutdown()
+
+	resp, err := uc.PreviewURL(context.Background(), "https://www.youtube.com/watch?v=F4i3O7T488I", 1, 50)
+	if err != nil {
+		t.Fatalf("PreviewURL failed: %v", err)
+	}
+	if resp.ContentType != domain.ContentVideo {
+		t.Errorf("expected content type %q, got %q", domain.ContentVideo, resp.ContentType)
+	}
+	if resp.TargetID != "F4i3O7T488I" {
+		t.Errorf("expected target ID F4i3O7T488I, got %q", resp.TargetID)
+	}
+}
