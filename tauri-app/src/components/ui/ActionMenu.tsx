@@ -1,5 +1,12 @@
 import { Loader2, MoreVertical } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 export interface ActionMenuItem {
@@ -35,9 +42,44 @@ export const ActionMenu: React.FC<ActionMenuProps> = React.memo(
     isLoading = false,
   }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
     const containerRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
+
+    const updateMenuPosition = useCallback(() => {
+      if (!triggerRef.current) return;
+      const rect = triggerRef.current.getBoundingClientRect();
+      const gap = 4;
+      const estimatedHeight = Math.max(items.length * 32 + 12, 80);
+      const viewportHeight = window.innerHeight || 800;
+      const viewportWidth = window.innerWidth || 1280;
+
+      const shouldOpenUp =
+        direction === "up" ||
+        (direction === "down" &&
+          viewportHeight - rect.bottom < estimatedHeight &&
+          rect.top > estimatedHeight);
+
+      const style: React.CSSProperties = {
+        position: "fixed",
+        zIndex: 9999,
+      };
+
+      if (shouldOpenUp) {
+        style.bottom = Math.max(8, viewportHeight - rect.top + gap);
+      } else {
+        style.top = Math.min(viewportHeight - 8, rect.bottom + gap);
+      }
+
+      if (align === "right") {
+        style.right = Math.max(8, viewportWidth - rect.right);
+      } else {
+        style.left = Math.max(8, rect.left);
+      }
+
+      setMenuStyle(style);
+    }, [align, direction, items.length]);
 
     const toggleOpen = useCallback(
       (e: React.MouseEvent) => {
@@ -53,14 +95,26 @@ export const ActionMenu: React.FC<ActionMenuProps> = React.memo(
       triggerRef.current?.focus();
     }, []);
 
-    // Manejo accesible de teclado: Escape, flechas arriba/abajo y click fuera
+    useLayoutEffect(() => {
+      if (!isOpen) return;
+      updateMenuPosition();
+    }, [isOpen, updateMenuPosition]);
+
+    // Manejo accesible de teclado: Escape, flechas arriba/abajo, scroll/resize y click fuera
     useEffect(() => {
       if (!isOpen) return;
 
       const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        const target = e.target as Node;
+        const insideTrigger = containerRef.current?.contains(target) ?? false;
+        const insideMenu = menuRef.current?.contains(target) ?? false;
+        if (!insideTrigger && !insideMenu) {
           setIsOpen(false);
         }
+      };
+
+      const handleReposition = () => {
+        updateMenuPosition();
       };
 
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -96,6 +150,8 @@ export const ActionMenu: React.FC<ActionMenuProps> = React.memo(
       document.addEventListener("mousedown", handleClickOutside);
       document.addEventListener("touchstart", handleClickOutside);
       document.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("resize", handleReposition);
+      window.addEventListener("scroll", handleReposition, true);
 
       // Enfocar automáticamente el primer elemento del menú
       const timer = setTimeout(() => {
@@ -110,13 +166,55 @@ export const ActionMenu: React.FC<ActionMenuProps> = React.memo(
         document.removeEventListener("mousedown", handleClickOutside);
         document.removeEventListener("touchstart", handleClickOutside);
         document.removeEventListener("keydown", handleKeyDown);
+        window.removeEventListener("resize", handleReposition);
+        window.removeEventListener("scroll", handleReposition, true);
       };
-    }, [isOpen, closeMenu]);
+    }, [isOpen, closeMenu, updateMenuPosition]);
+
+    const menuNode = isOpen ? (
+      <div
+        ref={menuRef}
+        role="menu"
+        aria-orientation="vertical"
+        style={menuStyle}
+        onClick={(e) => e.stopPropagation()}
+        className={cn(
+          "min-w-[170px] rounded-lg border border-border bg-popover text-popover-foreground p-1 shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-100",
+          menuClassName,
+        )}
+      >
+        {items.map((item, index) => {
+          const isDanger = item.variant === "danger";
+          return (
+            <button
+              key={index}
+              role="menuitem"
+              type="button"
+              disabled={item.disabled}
+              onClick={async (e) => {
+                e.stopPropagation();
+                closeMenu();
+                await item.onClick();
+              }}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+                isDanger
+                  ? "text-destructive hover:bg-destructive/15 hover:text-destructive"
+                  : "text-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {item.icon && <span className="shrink-0 text-current">{item.icon}</span>}
+              <span className="truncate">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
 
     return (
       <div
         ref={containerRef}
-        className={cn("relative inline-block text-left", isOpen && "z-50")}
+        className="relative inline-block text-left"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -141,47 +239,10 @@ export const ActionMenu: React.FC<ActionMenuProps> = React.memo(
           )}
         </button>
 
-        {isOpen && (
-          <div
-            ref={menuRef}
-            role="menu"
-            aria-orientation="vertical"
-            className={cn(
-              "absolute z-[100] min-w-[170px] rounded-lg border border-border bg-popover text-popover-foreground p-1 shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-100",
-              align === "right" ? "right-0" : "left-0",
-              direction === "down" ? "top-full mt-1" : "bottom-full mb-1",
-              menuClassName,
-            )}
-          >
-            {items.map((item, index) => {
-              const isDanger = item.variant === "danger";
-              return (
-                <button
-                  key={index}
-                  role="menuitem"
-                  type="button"
-                  disabled={item.disabled}
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    closeMenu();
-                    await item.onClick();
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-                    isDanger
-                      ? "text-destructive hover:bg-destructive/15 hover:text-destructive"
-                      : "text-foreground hover:bg-accent hover:text-accent-foreground",
-                  )}
-                >
-                  {item.icon && (
-                    <span className="shrink-0 text-current">{item.icon}</span>
-                  )}
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {menuNode &&
+          (typeof document !== "undefined"
+            ? createPortal(menuNode, document.body)
+            : menuNode)}
       </div>
     );
   },
