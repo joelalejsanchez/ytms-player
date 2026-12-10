@@ -6,6 +6,22 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.12.0] - 2026-12-10
+
+### Añadido
+
+#### Panel de Feature Flags y Control Modular de Funciones
+- **Panel de Feature Flags (`FeatureFlagsModal` & `useFeatureFlagsStore`)**:
+  - Accesible mediante doble clic sobre la insignia de versión (`vX.Y.Z`) en Configuración, presentado como lista plana con interruptores (`switch`) persistidos en `localStorage` y botón de restablecimiento.
+- **Control de `likes` (desactivado por defecto)**:
+  - Oculta los botones, tarjetas de estadísticas y metadatos de favoritos cuando está desactivado; al activarse, los likes locales utilizan el color primario del tema (`primary`) en lugar de estilos grises/naranjas.
+- **Control de `Cuenta de YouTube` (desactivado por defecto)**:
+  - Permite usar likes de forma local e independiente de YouTube; al desactivarse, oculta la tarjeta de Cuenta de YouTube en Configuración expandiendo automáticamente la sección de Workspaces a ancho completo, y al activarse habilita OAuth, cookies y la sincronización remota (corazones rojos).
+- **Control de `logs` (desactivado por defecto) y selector `log-level` (`error` por defecto)**:
+  - Oculta el panel de Diagnóstico en Configuración y el indicador de errores en la barra lateral cuando está desactivado, y aplica el umbral de severidad (`error`, `warn`, `info`) directamente en el registro y filtrado del subsistema de logs.
+
+---
+
 ## [1.11.2] - 2026-12-10
 
 ### Corregido
