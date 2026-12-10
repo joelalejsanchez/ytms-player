@@ -6,6 +6,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.11.2] - 2026-12-10
+
+### Corregido
+
+#### Restauración de Cola de Playlist al Iniciar y Estado Visual de Tarjetas
+- **Hidratación Automática de Playlist Persistida (`usePlayerStore` & `useLibraryStore`)**:
+  - Al iniciar la aplicación con una pista precargada perteneciente a una playlist previa, se mantiene `activePlaylistId` en `null` mientras solo exista la pista individual en cola —evitando que la tarjeta de la playlist se muestre falsamente en reproducción— y se restaura automáticamente la cola completa de la playlist una vez cargada la biblioteca, preservando la pista actual, su progreso y el estado de pausa.
+
+---
+
 ## [1.11.1] - 2026-12-10
 
 ### Corregido
