@@ -14,9 +14,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
 jobs:
   ci:
-    name: Verificación previa de CI
+    name: Testing
     uses: ./.github/workflows/ci.yml
 
   build-tauri:
