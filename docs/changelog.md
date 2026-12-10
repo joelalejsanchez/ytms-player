@@ -6,6 +6,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.12.1] - 2026-12-10
+
+### Corregido
+
+#### Superposición de Menú Contextual (`ActionMenu`) sobre Tarjetas de Playlists
+- **Renderizado mediante Portal en `document.body`**:
+  - El menú desplegable de `ActionMenu` ahora se renderiza a través de `createPortal` en `document.body` con posicionamiento `fixed`, recálculo dinámico al hacer scroll/redimensionar y volteo automático hacia arriba cerca del borde inferior, evitando que tarjetas vecinas en cuadrículas queden por encima del menú.
+
+---
+
 ## [1.12.0] - 2026-12-10
 
 ### Añadido
