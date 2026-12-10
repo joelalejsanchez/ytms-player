@@ -7,6 +7,7 @@ export type RepeatMode = "off" | "all" | "one";
 export interface PlayerState {
   currentTrack: Track | null;
   activePlaylistId: number | null;
+  persistedPlaylistId: number | null;
   isPlaying: boolean;
   isLoadingTrack: boolean;
   volume: number;
@@ -23,6 +24,7 @@ export interface PlayerState {
   isNowPlayingExpanded: boolean;
 
   setActivePlaylistId: (playlistId: number | null) => void;
+  hydratePersistedPlaylist: (playlistTracks: Track[], playlistId: number) => void;
   playTrack: (track: Track, newQueue?: Track[], playlistId?: number | null) => void;
   playPlaylist: (playlistTracks: Track[], playlistId?: number | null) => void;
   setQueuePreservingCurrent: (newQueue: Track[], playlistId?: number | null) => void;
@@ -98,7 +100,11 @@ const savedPrefs = loadPersistedPreferences();
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentTrack: savedPrefs.currentTrack ?? null,
-  activePlaylistId: savedPrefs.activePlaylistId ?? null,
+  activePlaylistId: null,
+  persistedPlaylistId:
+    savedPrefs.currentTrack && typeof savedPrefs.activePlaylistId === "number"
+      ? savedPrefs.activePlaylistId
+      : null,
   isPlaying: false,
   isLoadingTrack: false,
   volume: typeof savedPrefs.volume === "number" ? savedPrefs.volume : 0.85,
@@ -116,7 +122,29 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setActivePlaylistId: (playlistId) => {
     savePersistedPreferences({ activePlaylistId: playlistId });
-    set({ activePlaylistId: playlistId });
+    set({ activePlaylistId: playlistId, persistedPlaylistId: null });
+  },
+
+  hydratePersistedPlaylist: (playlistTracks, playlistId) => {
+    const { persistedPlaylistId, currentTrack, activePlaylistId } = get();
+    if (
+      persistedPlaylistId !== playlistId ||
+      activePlaylistId !== null ||
+      !currentTrack
+    ) {
+      return;
+    }
+
+    const playable = playlistTracks.filter((t) => !t.is_missing);
+    const exists = playable.some((t) => t.youtube_id === currentTrack.youtube_id);
+    if (!exists) {
+      savePersistedPreferences({ activePlaylistId: null });
+      set({ persistedPlaylistId: null });
+      return;
+    }
+
+    get().setQueuePreservingCurrent(playable, playlistId);
+    set({ persistedPlaylistId: null });
   },
 
   setNowPlayingExpanded: (expanded) => set({ isNowPlayingExpanded: expanded }),
@@ -194,6 +222,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         set({
           currentTrack: firstTrack,
           activePlaylistId: resolvedPlaylistId,
+          persistedPlaylistId: null,
           isPlaying: true,
           isLoadingTrack: true,
           currentTime: 0,
@@ -300,6 +329,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     set({
       currentTrack: track,
       activePlaylistId: nextPlaylistId,
+      persistedPlaylistId: null,
       isPlaying: true,
       isLoadingTrack: !isSameTrack,
       currentTime: isSameTrack ? get().currentTime : 0,
@@ -525,6 +555,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentIndex: -1,
       currentTrack: null,
       activePlaylistId: null,
+      persistedPlaylistId: null,
       isPlaying: false,
       currentTime: 0,
       duration: 0,

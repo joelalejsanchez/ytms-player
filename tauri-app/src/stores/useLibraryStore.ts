@@ -177,6 +177,30 @@ export const useLibraryStore = create<LibraryStoreState>((set, get) => ({
           playlistTrackMap: playlistTrackMap || {},
           isLoading: false,
         });
+
+        // Hidratar automáticamente la cola de la última playlist activa al iniciar la app
+        const { persistedPlaylistId, currentTrack } = usePlayerStore.getState();
+        if (persistedPlaylistId !== null && currentTrack !== null) {
+          const playlistExists = playlists.some((p) => p.id === persistedPlaylistId);
+          if (playlistExists) {
+            try {
+              const details = await tauriApi.getPlaylistDetails(persistedPlaylistId);
+              usePlayerStore
+                .getState()
+                .hydratePersistedPlaylist(details.tracks, persistedPlaylistId);
+            } catch {
+              const map: Record<number, number[]> = playlistTrackMap || {};
+              const fallbackTracks = tracks.filter((t) =>
+                (map[t.id] || []).includes(persistedPlaylistId),
+              );
+              usePlayerStore
+                .getState()
+                .hydratePersistedPlaylist(fallbackTracks, persistedPlaylistId);
+            }
+          } else {
+            usePlayerStore.getState().setActivePlaylistId(null);
+          }
+        }
       } else {
         set({ appSettings, isLoading: false });
       }

@@ -1860,6 +1860,50 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       expect(state.activePlaylistId).toBeNull();
       expect(state.queue).toHaveLength(2);
     });
+
+    it("keeps activePlaylistId null for preloaded single track until hydratePersistedPlaylist restores full playlist queue", () => {
+      usePlayerStore.setState({
+        currentTrack: track2,
+        queue: [track2],
+        originalQueue: [track2],
+        currentIndex: 0,
+        isPlaying: false,
+        isShuffle: false,
+        activePlaylistId: null,
+        persistedPlaylistId: 42,
+      });
+
+      expect(usePlayerStore.getState().activePlaylistId).toBeNull();
+
+      usePlayerStore.getState().hydratePersistedPlaylist([track1, track2, track3], 42);
+
+      const state = usePlayerStore.getState();
+      expect(state.activePlaylistId).toBe(42);
+      expect(state.persistedPlaylistId).toBeNull();
+      expect(state.isPlaying).toBe(false);
+      expect(state.currentTrack?.youtube_id).toBe(track2.youtube_id);
+      expect(state.queue).toHaveLength(3);
+      expect(state.currentIndex).toBe(1);
+    });
+
+    it("clears persistedPlaylistId if preloaded track no longer belongs to that playlist", () => {
+      usePlayerStore.setState({
+        currentTrack: track3,
+        queue: [track3],
+        originalQueue: [track3],
+        currentIndex: 0,
+        isPlaying: false,
+        activePlaylistId: null,
+        persistedPlaylistId: 42,
+      });
+
+      usePlayerStore.getState().hydratePersistedPlaylist([track1, track2], 42);
+
+      const state = usePlayerStore.getState();
+      expect(state.activePlaylistId).toBeNull();
+      expect(state.persistedPlaylistId).toBeNull();
+      expect(state.queue).toHaveLength(1);
+    });
   });
 
   describe("usePlayerControlTooltips dynamic tooltips and control states", () => {
