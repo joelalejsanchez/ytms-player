@@ -6,6 +6,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.11.1] - 2026-12-10
+
+### Corregido
+
+#### Resolución de IDs de Playlist en Previsualización y Compatibilidad con `yt-dlp`
+- **Resolución Correcta de `youtube_playlist_id` en Previsualización (`PreviewURL`)**:
+  - Al previsualizar enlaces con formato `watch?v=<video_id>&list=<playlist_id>`, el microservicio Go ahora prioriza el `PlaylistID` real devuelto por `yt-dlp` y marca el contenido como `playlist`, evitando que un ID de video se guarde como identificador de playlist y provoque errores `HTTP 400` al sincronizar posteriormente.
+- **Protección en Creación de Playlists (`PlaylistImportModal`)**:
+  - La asociación de `youtube_playlist_id` ahora se restringe exclusivamente a previsualizaciones de tipo `playlist`, impidiendo vincular IDs de video individuales como listas de YouTube.
+- **Eliminación de Flag Obsoleto en `yt-dlp`**:
+  - Se retiró el argumento deprecado `--no-call-home` en las consultas de metadatos y búsqueda del adaptador de `yt-dlp` para mantener compatibilidad con versiones recientes de `yt-dlp`.
+
+---
+
 ## [1.11.0] - 2026-11-22
 
 ### Añadido
