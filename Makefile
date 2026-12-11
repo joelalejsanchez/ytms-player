@@ -1,5 +1,7 @@
 .PHONY: help fmt fmt-check lint typecheck test check docker-up docker-down dev build build-bin release build-release build-appimage build-deb build-rpm
 
+APP_VERSION := $(shell node -p "require('./tauri-app/src-tauri/tauri.conf.json').version")
+
 ## help: Muestra los comandos disponibles en la raíz del monorepo
 help:
 	@echo "Comandos disponibles en ytms-player Monorepo (Linux):"
@@ -58,7 +60,7 @@ build-bin:
 
 ## release: Compila los paquetes de distribución para Linux (.deb/.rpm/AppImage) y los copia a /release/
 release:
-	cd tauri-app && npm run tauri build
+	cd tauri-app && VERSION="$(APP_VERSION)" npm run tauri build
 	mkdir -p $(CURDIR)/release
 	@find $(CURDIR)/tauri-app/src-tauri/target/release/bundle -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.tar.gz" \) -exec cp -f {} $(CURDIR)/release/ \; 2>/dev/null || true
 	@echo "✓ Paquetes de release copiados en $(CURDIR)/release/"
@@ -73,7 +75,7 @@ build-release: release
 
 ## build-appimage: Genera el paquete portable AppImage para Linux
 build-appimage:
-	cd tauri-app && npm run tauri build -- -b appimage
+	cd tauri-app && VERSION="$(APP_VERSION)" npm run tauri build -- -b appimage
 
 ## build-deb: Genera el paquete instalador .deb para Debian/Ubuntu
 build-deb:
