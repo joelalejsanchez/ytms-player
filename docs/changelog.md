@@ -6,6 +6,25 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.14.0] - 2026-12-10
+
+### Añadido
+
+#### Edición de Metadatos para Canciones y Playlists
+- **Edición integrada de canciones (título, artista e ID)**:
+  - Se incorporó un modo de edición directa en la ventana de información de cada canción para modificar su título, artista y su identificador (`youtube_id` / local), con extracción automática de ID al pegar enlaces de YouTube.
+  - Al cambiar el identificador de una canción, el backend renombra de forma segura los archivos físicos de audio y miniatura en disco (con reversión automática ante errores), actualiza las portadas de playlists asociadas y sincroniza el estado en biblioteca y reproductor.
+- **Edición integrada de playlists (nombre e ID de YouTube)**:
+  - Se añadió edición directa en la ventana de información de cada playlist para corregir su nombre y vincular, corregir o desvincular su `youtube_playlist_id` (soportando pegado directo de URLs de playlist de YouTube y validación de duplicados).
+
+### Mejorado
+
+#### Pantalla Dedicada de Feature Flags
+- **Navegación como pantalla completa**:
+  - Al acceder a los Feature Flags mediante doble clic sobre el indicador de versión en Configuración, ahora se navega a una pantalla dedicada con botón de retorno a Configuración en lugar de abrir un diálogo modal superpuesto.
+
+---
+
 ## [1.13.2] - 2026-12-10
 
 ### Corregido
