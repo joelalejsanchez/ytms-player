@@ -6,6 +6,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.13.2] - 2026-12-10
+
+### Corregido
+
+#### Nombre y Descripción Visible de la Aplicación en Gestores y Lanzadores (**Ytro**)
+- **Identidad visible del paquete (`productName: "Ytro"` y descripción)**:
+  - Se actualizó `productName` y `shortDescription` en la configuración de Tauri, la descripción del paquete en `Cargo.toml` y el título de publicación en GitHub Releases para que la aplicación aparezca como **Ytro** con la descripción *"High-fidelity local music player & library"* en gestores como Gear Lever, lanzadores de escritorio y menú de aplicaciones, conservando el identificador interno (`com.ytms-player.desktop`) y la compatibilidad total con los workspaces existentes.
+- **Documentación y reporte de incidencias (`yt-dlp` / `ffmpeg`)**:
+  - Se añadió la guía de diagnóstico en 3 pasos para errores de descargas y una plantilla estructurada de GitHub Issue para facilitar su revisión.
+
+---
+
 ## [1.13.1] - 2026-12-10
 
 ### Corregido

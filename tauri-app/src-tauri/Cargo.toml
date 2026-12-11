@@ -1,6 +1,6 @@
 [package]
 name = "ytms-player"
-version = "1.13.1"
+version = "1.13.2"
 description = "High-fidelity local music player & library"
 authors = ["Joel Alejandro Sanchez Valdez <joelalejsanchez@gmail.com>"]
 license = "GPL-3.0-or-later"
