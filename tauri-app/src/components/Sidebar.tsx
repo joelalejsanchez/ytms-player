@@ -360,7 +360,7 @@ export const Sidebar = React.memo(({ activeTab, onSelectTab }: SidebarProps) => 
               isCollapsed
                 ? "h-10 w-10 mx-auto justify-center p-0"
                 : "w-full justify-between px-3 py-2 text-sm font-medium",
-              activeTab === "workspace"
+              activeTab === "workspace" || activeTab === "feature-flags"
                 ? "bg-primary/15 text-primary ring-1 ring-primary"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}

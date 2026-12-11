@@ -11,6 +11,7 @@ import { LibraryView } from "@/features/library/LibraryView";
 import { PlaylistsView } from "@/features/playlists/PlaylistsView";
 import { MissingFilesView } from "@/features/recovery/MissingFilesView";
 import { NowPlayingView } from "@/features/visualizer";
+import { FeatureFlagsView } from "@/features/workspace/FeatureFlagsView";
 import { WorkspaceSettingsView } from "@/features/workspace/WorkspaceSettingsView";
 import { useSseProgress } from "@/hooks/useSseProgress";
 import { useLibraryStore } from "@/stores/useLibraryStore";
@@ -84,7 +85,7 @@ export const App: React.FC = () => {
         <Sidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
 
         <main className="flex flex-1 min-w-0 flex-col overflow-hidden p-3 sm:p-6">
-          {!workspace && activeTab !== "workspace" && (
+          {!workspace && activeTab !== "workspace" && activeTab !== "feature-flags" && (
             <div className="mb-4 flex items-center justify-between rounded-xl border border-amber-800/60 bg-amber-950/30 px-4 py-3 text-xs text-amber-200">
               <span>
                 No has seleccionado una carpeta activa. Configura una para guardar tus
@@ -109,7 +110,14 @@ export const App: React.FC = () => {
             )}
             {activeTab === "downloads" && <DownloadsView />}
             {activeTab === "recovery" && <MissingFilesView />}
-            {activeTab === "workspace" && <WorkspaceSettingsView />}
+            {activeTab === "workspace" && (
+              <WorkspaceSettingsView
+                onOpenFeatureFlags={() => setActiveTab("feature-flags")}
+              />
+            )}
+            {activeTab === "feature-flags" && (
+              <FeatureFlagsView onBack={() => setActiveTab("workspace")} />
+            )}
           </div>
         </main>
       </div>

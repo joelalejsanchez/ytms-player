@@ -1,17 +1,22 @@
-import { Bug, Heart, KeyRound, RotateCcw, SlidersHorizontal, X } from "lucide-react";
-import React, { useRef } from "react";
+import {
+  ArrowLeft,
+  Bug,
+  Heart,
+  KeyRound,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
+import React from "react";
 import { CustomSelect, type SelectOption } from "@/components/ui/CustomSelect";
 import { Button } from "@/components/ui/Primitives";
-import { useModalA11y } from "@/hooks/useModalA11y";
 import { cn } from "@/lib/utils";
 import {
   type FeatureLogLevel,
   useFeatureFlagsStore,
 } from "@/stores/useFeatureFlagsStore";
 
-interface FeatureFlagsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+interface FeatureFlagsViewProps {
+  onBack: () => void;
 }
 
 const LOG_LEVEL_OPTIONS: SelectOption<FeatureLogLevel>[] = [
@@ -47,8 +52,8 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ checked, onChange, label })
   </button>
 );
 
-export const FeatureFlagsModal: React.FC<FeatureFlagsModalProps> = React.memo(
-  ({ isOpen, onClose }) => {
+export const FeatureFlagsView: React.FC<FeatureFlagsViewProps> = React.memo(
+  ({ onBack }) => {
     const likes = useFeatureFlagsStore((s) => s.likes);
     const youtubeAccount = useFeatureFlagsStore((s) => s.youtubeAccount);
     const logs = useFeatureFlagsStore((s) => s.logs);
@@ -57,62 +62,59 @@ export const FeatureFlagsModal: React.FC<FeatureFlagsModalProps> = React.memo(
     const setLogLevel = useFeatureFlagsStore((s) => s.setLogLevel);
     const resetDefaults = useFeatureFlagsStore((s) => s.resetDefaults);
 
-    const modalRef = useRef<HTMLDivElement>(null);
-
-    useModalA11y({
-      isOpen,
-      onClose,
-      containerRef: modalRef,
-    });
-
-    if (!isOpen) return null;
-
     return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="feature-flags-modal-title"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-        onClick={onClose}
+      <section
+        aria-labelledby="feature-flags-screen-title"
+        className="flex h-full flex-col gap-6 overflow-y-auto pr-1"
       >
-        <div
-          ref={modalRef}
-          tabIndex={-1}
-          onClick={(e) => e.stopPropagation()}
-          className="flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl outline-none"
-        >
-          {/* Cabecera */}
-          <header className="flex items-center justify-between border-b border-border px-5 py-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <SlidersHorizontal className="h-4 w-4" />
-              </div>
-              <div>
-                <h2
-                  id="feature-flags-modal-title"
-                  className="text-sm font-semibold text-foreground"
-                >
-                  Feature Flags
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Activa o desactiva módulos opcionales y herramientas de diagnóstico
-                </p>
-              </div>
-            </div>
-            <button
+        {/* Cabecera de pantalla */}
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex items-center gap-3">
+            <Button
               type="button"
-              onClick={onClose}
-              aria-label="Cerrar panel de Feature Flags"
-              className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              variant="ghost"
+              size="sm"
+              onClick={onBack}
+              className="gap-1.5"
+              aria-label="Volver a Configuración"
             >
-              <X className="h-4 w-4" />
-            </button>
-          </header>
+              <ArrowLeft className="h-4 w-4" />
+              Volver
+            </Button>
+            <div className="h-6 w-px bg-border" aria-hidden="true" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <SlidersHorizontal className="h-5 w-5" />
+            </div>
+            <div>
+              <h2
+                id="feature-flags-screen-title"
+                className="text-lg font-bold tracking-tight text-foreground"
+              >
+                Feature Flags
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Activa o desactiva módulos opcionales y herramientas de diagnóstico
+              </p>
+            </div>
+          </div>
 
-          {/* Lista plana de flags con switches a la derecha */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={resetDefaults}
+            className="gap-1.5 text-xs text-muted-foreground"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Restablecer
+          </Button>
+        </header>
+
+        {/* Contenedor de flags */}
+        <div className="mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card shadow-2xs">
           <div className="divide-y divide-border px-5">
             {/* Flag: Likes */}
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex items-center justify-between gap-4 py-4">
               <div className="flex min-w-0 items-start gap-3">
                 <Heart className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
@@ -131,7 +133,7 @@ export const FeatureFlagsModal: React.FC<FeatureFlagsModalProps> = React.memo(
             </div>
 
             {/* Flag: Cuenta de YouTube */}
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex items-center justify-between gap-4 py-4">
               <div className="flex min-w-0 items-start gap-3">
                 <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
@@ -151,7 +153,7 @@ export const FeatureFlagsModal: React.FC<FeatureFlagsModalProps> = React.memo(
             </div>
 
             {/* Flag: Logs */}
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex items-center justify-between gap-4 py-4">
               <div className="flex min-w-0 items-start gap-3">
                 <Bug className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
@@ -170,14 +172,14 @@ export const FeatureFlagsModal: React.FC<FeatureFlagsModalProps> = React.memo(
             </div>
 
             {/* Selector: log-level */}
-            <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="flex items-center justify-between gap-4 py-4">
               <div className="min-w-0 pl-7">
                 <p className="text-sm font-medium text-foreground">log-level</p>
                 <p className="text-xs text-muted-foreground">
                   Nivel máximo de detalle registrado y mostrado por el sistema de logs
                 </p>
               </div>
-              <div className="w-32 shrink-0">
+              <div className="w-36 shrink-0">
                 <CustomSelect<FeatureLogLevel>
                   value={logLevel}
                   onChange={setLogLevel}
@@ -187,27 +189,10 @@ export const FeatureFlagsModal: React.FC<FeatureFlagsModalProps> = React.memo(
               </div>
             </div>
           </div>
-
-          {/* Pie */}
-          <footer className="flex items-center justify-between border-t border-border bg-muted/20 px-5 py-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={resetDefaults}
-              className="gap-1.5 text-xs text-muted-foreground"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Restablecer
-            </Button>
-            <Button type="button" variant="primary" size="sm" onClick={onClose}>
-              Cerrar
-            </Button>
-          </footer>
         </div>
-      </div>
+      </section>
     );
   },
 );
 
-FeatureFlagsModal.displayName = "FeatureFlagsModal";
+FeatureFlagsView.displayName = "FeatureFlagsView";

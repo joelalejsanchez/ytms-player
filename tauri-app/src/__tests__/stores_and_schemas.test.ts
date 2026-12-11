@@ -3028,8 +3028,8 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       expect(state.logLevel).toBe("error");
     });
 
-    it("opens FeatureFlagsModal on double-clicking version badge in WorkspaceSettingsView and toggles sections", () => {
-      const { getAllByTitle, getByRole, queryByText, getByText } = render(
+    it("opens FeatureFlagsView screen (not modal) on double-clicking version badge in WorkspaceSettingsView and toggles sections", () => {
+      const { getAllByTitle, getByRole, queryByRole, queryByText, getByText } = render(
         React.createElement(WorkspaceSettingsView, null),
       );
 
@@ -3037,11 +3037,12 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       expect(queryByText("Cuenta de YouTube")).toBeNull();
       expect(queryByText("Diagnóstico y Registro de Errores (Error Logs)")).toBeNull();
 
-      // Doble clic en el badge de versión abre el panel de Feature Flags
+      // Doble clic en el badge de versión navega a la pantalla de Feature Flags (sin modal)
       const versionBadges = getAllByTitle("Doble clic para abrir Feature Flags");
       fireEvent.doubleClick(versionBadges[0]);
 
-      expect(getByRole("dialog", { name: /Feature Flags/i })).toBeInTheDocument();
+      expect(queryByRole("dialog")).toBeNull();
+      expect(getByRole("heading", { name: /Feature Flags/i })).toBeInTheDocument();
 
       // Activar switches de Cuenta de YouTube y Logs
       const ytSwitch = getByRole("switch", { name: /Activar Cuenta de YouTube/i });
@@ -3055,8 +3056,8 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       expect(ytSwitch).toHaveAttribute("aria-checked", "true");
       expect(logsSwitch).toHaveAttribute("aria-checked", "true");
 
-      // Cerrar modal y verificar que ahora ambas secciones son visibles
-      fireEvent.click(getByRole("button", { name: /^Cerrar$/i }));
+      // Volver a Configuración y verificar que ahora ambas secciones son visibles
+      fireEvent.click(getByRole("button", { name: /Volver a Configuración/i }));
       expect(getByText("Cuenta de YouTube")).toBeInTheDocument();
       expect(
         getByText("Diagnóstico y Registro de Errores (Error Logs)"),

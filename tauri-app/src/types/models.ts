@@ -6,7 +6,13 @@ export type DownloadStatus =
   "queued" | "downloading" | "processing" | "completed" | "skipped" | "failed";
 
 export type NavigationTab =
-  "home" | "library" | "playlists" | "downloads" | "recovery" | "workspace";
+  | "home"
+  | "library"
+  | "playlists"
+  | "downloads"
+  | "recovery"
+  | "workspace"
+  | "feature-flags";
 
 export interface Track {
   id: number;
