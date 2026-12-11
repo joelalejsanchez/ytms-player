@@ -6,6 +6,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.13.1] - 2026-12-10
+
+### Corregido
+
+#### Empaquetado AppImage para Linux (Gear Lever y Lanzadores) y Pipeline de Release
+- **Categorías FreeDesktop válidas (`AudioVideo;Audio;Music;`)**:
+  - Se definió `"category": "Music"` en la configuración de empaquetado de Tauri para corregir la generación de `Categories=;` en el `.desktop` interno del AppImage y pasar la validación de `desktop-file-validate`.
+- **Detección automática de versión (`X-AppImage-Version`)**:
+  - Se exporta `VERSION` sincronizada desde `tauri.conf.json` tanto en `Makefile` (`release` y `build-appimage`) como en el workflow de GitHub Actions (`release.yml`), garantizando que el `.desktop` interno incluya `X-AppImage-Version` para integraciones como Gear Lever.
+- **Pipeline de CI exclusivo previo al Release**:
+  - El workflow `Testing` (`ci.yml`) ahora se ejecuta únicamente como requisito previo invocado por `Release` (`workflow_call`), asegurando que solo se ejecute el pipeline de release más reciente.
+
+---
+
 ## [1.13.0] - 2026-12-10
 
 ### Añadido

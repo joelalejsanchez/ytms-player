@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/changelog.md"><img src="https://img.shields.io/badge/version-1.13.0-red.svg" alt="Release" /></a>
+  <a href="docs/changelog.md"><img src="https://img.shields.io/badge/version-1.13.1-red.svg" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL-3.0" /></a>
   <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-orange.svg" alt="Tauri v2" /></a>
   <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.22+-00ADD8.svg" alt="Go" /></a>
