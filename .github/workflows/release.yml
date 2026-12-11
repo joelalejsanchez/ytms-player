@@ -71,6 +71,10 @@ jobs:
       - name: Install frontend dependencies
         run: cd tauri-app && npm ci
 
+      - name: Export AppImage version (Linux)
+        if: matrix.platform == 'ubuntu-latest'
+        run: echo "VERSION=$(node -p "require('./tauri-app/src-tauri/tauri.conf.json').version")" >> "$GITHUB_ENV"
+
       - name: Build and Package Tauri App
         uses: tauri-apps/tauri-action@v0
         env:

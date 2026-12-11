@@ -1,20 +1,11 @@
 name: Testing
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_call:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   frontend:
     name: Frontend (React & TypeScript)
-    if: github.ref_type != 'branch' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -44,7 +35,6 @@ jobs:
 
   go-microservice:
     name: Microservice (Go)
-    if: github.ref_type != 'branch' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -67,7 +57,6 @@ jobs:
 
   tauri-backend:
     name: Desktop App (Rust & Tauri)
-    if: github.ref_type != 'branch' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
