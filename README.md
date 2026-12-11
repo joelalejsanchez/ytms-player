@@ -66,6 +66,18 @@ Si además deseas importar música remotamente pegando enlaces de listas o canci
    docker compose up -d
    ```
 
+#### Solución de problemas con `yt-dlp` o `ffmpeg`
+
+Si las descargas, búsquedas o conversiones de audio comienzan a fallar (frecuente cuando YouTube modifica sus mecanismos internos o cuando alguna librería del contenedor queda desactualizada), sigue estos pasos en orden:
+
+1. **Verifica si existe una versión nueva del proyecto** en **[Releases](https://github.com/joelalejsanchez/ytms-player/releases)** y actualiza el repositorio si hay cambios recientes en la API.
+2. **Reconstruye la imagen Docker sin caché** para descargar las versiones más recientes de `yt-dlp` y `ffmpeg` (evitando reutilizar capas cacheadas):
+   ```bash
+   docker compose build --no-cache
+   docker compose up -d
+   ```
+3. **Abre una Issue si el problema persiste**, utilizando la plantilla **[Error de descargas (`yt-dlp` / `ffmpeg`)](https://github.com/joelalejsanchez/ytms-player/issues/new?template=ytdlp-ffmpeg-error.yml)** e incluyendo los logs del contenedor (`docker compose logs --tail=100 ytms-player-backend`).
+
 ---
 
 ### Integraciones Remotas Opcionales (OAuth / Cookies)

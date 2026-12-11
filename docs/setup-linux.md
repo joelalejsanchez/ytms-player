@@ -77,12 +77,15 @@ make docker-up
 > 3. La aplicación almacena la copia maestra en `~/.config/com.ytms-player.desktop/cookies.txt` y la sincroniza automáticamente con el espacio de trabajo activo (`workspace/cookies.txt`), donde el microservicio de Docker la consume directamente.
 
 > [!WARNING]
-> **Mantenimiento del contenedor de descargas:**  
-> YouTube actualiza frecuentemente sus firmas y mecanismos de protección antibot. Si las descargas comienzan a arrojar errores inesperados, reconstruye la imagen sin caché para que se instale la versión más reciente de `yt-dlp`:
-> ```bash
-> docker compose build --no-cache
-> docker compose up -d
-> ```
+> **Mantenimiento y solución de errores (`yt-dlp` / `ffmpeg`):**  
+> YouTube actualiza frecuentemente sus firmas y mecanismos de protección antibot. Si las descargas o conversiones comienzan a fallar por errores de `yt-dlp` o `ffmpeg`:
+> 1. Verifica primero en **[Releases](https://github.com/joelalejsanchez/ytms-player/releases)** si existe una versión más reciente del proyecto.
+> 2. Si ya estás en la última versión, reconstruye la imagen sin caché para actualizar las librerías internas del contenedor (`yt-dlp` y `ffmpeg`):
+>    ```bash
+>    docker compose build --no-cache
+>    docker compose up -d
+>    ```
+> 3. Si el problema persiste, abre una issue usando la plantilla **[Error de descargas (`yt-dlp` / `ffmpeg`)](https://github.com/joelalejsanchez/ytms-player/issues/new?template=ytdlp-ffmpeg-error.yml)** adjuntando los logs de `docker compose logs --tail=100 ytms-player-backend`.
 
 ---
 

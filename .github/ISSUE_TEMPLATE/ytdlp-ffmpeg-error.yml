@@ -1,0 +1,74 @@
+name: Error de descargas (yt-dlp / ffmpeg)
+description: Reportar fallos en descargas, búsquedas o conversión de audio en el microservicio Docker.
+title: "[yt-dlp/ffmpeg]: "
+labels: ["bug", "downloads"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar este problema. Antes de enviar la issue, asegúrate de haber completado las verificaciones previas para descartar versiones desactualizadas de las librerías internas del contenedor.
+
+  - type: checkboxes
+    id: prechecks
+    attributes:
+      label: Verificaciones previas
+      description: Confirma los pasos realizados antes de abrir este reporte.
+      options:
+        - label: Verifiqué en Releases si existe una versión más reciente del proyecto.
+          required: true
+        - label: Reconstruí la imagen Docker sin caché (`docker compose build --no-cache && docker compose up -d`) para actualizar `yt-dlp` y `ffmpeg`.
+          required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Librería / componente afectado
+      options:
+        - yt-dlp (descarga, búsqueda o preview de enlaces)
+        - ffmpeg (conversión de audio, metadatos o carátula)
+        - Ambos / No estoy seguro
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Versión de Ytro y Sistema Operativo
+      placeholder: "Ej. v1.13.1 — Linux (AppImage) / Windows 11"
+    validations:
+      required: true
+
+  - type: textarea
+    id: container-versions
+    attributes:
+      label: Versiones de yt-dlp y ffmpeg dentro del contenedor
+      description: |
+        Puedes obtenerlas ejecutando:
+        `docker compose exec ytms-player-backend yt-dlp --version`
+        `docker compose exec ytms-player-backend ffmpeg -version | head -n 1`
+      placeholder: |
+        yt-dlp: 2026.xx.xx
+        ffmpeg: 6.x.x
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del error y pasos para reproducirlo
+      description: Explica qué acción intentabas realizar (búsqueda, descarga individual, playlist, formato seleccionado, si usas cookies.txt, etc.).
+      placeholder: |
+        1. Pegué el enlace de...
+        2. Seleccioné formato...
+        3. El proceso falló con...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs del microservicio
+      description: Pega la salida relevante obtenida con `docker compose logs --tail=100 ytms-player-backend`.
+      render: shell
+    validations:
+      required: true
