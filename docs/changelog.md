@@ -6,6 +6,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [1.13.0] - 2026-12-10
+
+### Añadido
+
+#### Identidad de Marca **Ytro**, Logotipo **PulseHorizon** y Portada de GitHub
+- **Nueva identidad visual y logotipo `PulseHorizon`**:
+  - Renovación completa de la marca visible de la aplicación hacia **Ytro** (conservando `ytms-player` como identificador técnico de paquete y almacenamiento para preservar compatibilidad total con espacios de trabajo existentes).
+  - Reemplazo del logotipo vectorial principal (`logo.svg` / `logo.png`), del componente `AppLogo` (adaptable a todos los temas de color de la interfaz) y regeneración de todos los íconos nativos multiplataforma de Tauri (`.ico`, `.icns`, `.png` y assets de escritorio/móvil).
+- **Portada oficial para GitHub y renovación de `README.md`**:
+  - Creación de la portada oficial de **Ytro** (`docs/assets/banner.png` y `docs/assets/banner.svg`) con logotipo **PulseHorizon** y wordmark centrado.
+  - Nuevo encabezado de `README.md` con portada centrada, subtítulo *"High-fidelity local music player & library"* y enlaces directos a Descarga, Instalación, Issues y Colaboración.
+
+---
+
 ## [1.12.1] - 2026-12-10
 
 ### Corregido
