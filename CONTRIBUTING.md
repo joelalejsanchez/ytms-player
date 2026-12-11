@@ -1,6 +1,6 @@
 # Guía de Contribución (`CONTRIBUTING.md`)
 
-¡Gracias por tu interés en contribuir a **Your Tracks Music Server (YTMS)**!
+¡Gracias por tu interés en contribuir a **Ytro (`ytms-player`)**!
 
 Este proyecto tiene como objetivo ofrecer un reproductor y gestor de audio local independiente, de alto rendimiento, bajo consumo de recursos y enfocado en la propiedad y privacidad de la biblioteca musical del usuario.
 

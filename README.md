@@ -1,12 +1,28 @@
-# Your Tracks Music Server (ytms-player)
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Ytro" width="100%" />
+</p>
 
-[![Release](https://img.shields.io/badge/version-1.12.1-red.svg)](docs/changelog.md)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Tauri v2](https://img.shields.io/badge/Tauri-v2-orange.svg)](https://v2.tauri.app/)
-[![Go](https://img.shields.io/badge/Go-1.22+-00ADD8.svg)](https://go.dev/)
-[![Rust](https://img.shields.io/badge/Rust-1.77+-black.svg)](https://www.rust-lang.org/)
+<h3 align="center">High-fidelity local music player &amp; library</h3>
 
-Reproductor y organizador de audio local de alto rendimiento y bajo consumo, construido con **Tauri v2 (React/TypeScript + Rust/SQLite)**. Diseñado para gestionar, indexar y reproducir tus colecciones musicales privadas con streaming nativo directo desde disco, soporte para múltiples espacios de trabajo (*workspaces*) y un módulo complementario opcional para importar pistas y listas remotas mediante enlaces.
+<p align="center">
+  <a href="https://github.com/joelalejsanchez/ytms-player/releases"><strong>Descarga</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#instalación-usuario-final"><strong>Instalación</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/joelalejsanchez/ytms-player/issues"><strong>Issues</strong></a>
+  &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md"><strong>Colaboración</strong></a>
+</p>
+
+<p align="center">
+  <a href="docs/changelog.md"><img src="https://img.shields.io/badge/version-1.12.1-red.svg" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL-3.0" /></a>
+  <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-orange.svg" alt="Tauri v2" /></a>
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.22+-00ADD8.svg" alt="Go" /></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.77+-black.svg" alt="Rust" /></a>
+</p>
+
+**Ytro** (paquete `ytms-player`) es un reproductor y organizador de audio local de alto rendimiento y bajo consumo, construido con **Tauri v2 (React/TypeScript + Rust/SQLite)**. Diseñado para gestionar, indexar y reproducir tus colecciones musicales privadas con streaming nativo directo desde disco, soporte para múltiples espacios de trabajo (*workspaces*) y un módulo complementario opcional para importar pistas y listas remotas mediante enlaces.
 
 ---
 
@@ -22,11 +38,11 @@ Reproductor y organizador de audio local de alto rendimiento y bajo consumo, con
 
 ## Instalación (Usuario Final)
 
-Descarga el instalador o ejecutable correspondiente a tu sistema operativo desde la sección de **[Releases](https://github.com/joelsanchz/yt-player/releases)**:
+Descarga el instalador o ejecutable correspondiente a tu sistema operativo desde la sección de **[Releases](https://github.com/joelalejsanchez/ytms-player/releases)**:
 
 ### Windows 🪟
 1. Descarga el instalador oficial: formato **`.msi`** (Microsoft Installer) o **`.exe`** (Asistente de instalación).
-2. Ejecuta el asistente y abre **Your Tracks Music Server** desde tu Menú Inicio o Escritorio.
+2. Ejecuta el asistente y abre **Ytro** desde tu Menú Inicio o Escritorio.
 3. Selecciona tu carpeta de música para comenzar a reproducir al instante.
 
 ### Linux 🐧
@@ -55,7 +71,7 @@ Si además deseas importar música remotamente pegando enlaces de listas o canci
 ### Integraciones Remotas Opcionales (OAuth / Cookies)
 
 > [!NOTE]
-> **Your Tracks Music Server no requiere cuentas externas para funcionar al 100%.**  
+> **Ytro no requiere cuentas externas para funcionar al 100%.**  
 > Puedes organizar, copiar carpetas locales, crear listas y reproducir toda tu música sin iniciar sesión.
 
 * **Sincronización remota (Opcional):** Si deseas sincronizar Likes con cuentas externas, consulta la [Guía Opcional de Configuración (`docs/setup-gcp.md`)](docs/setup-gcp.md).

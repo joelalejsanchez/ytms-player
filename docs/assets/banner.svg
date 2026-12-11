@@ -1,0 +1,91 @@
+<svg width="1280" height="420" viewBox="0 0 1280 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="glowCenter" cx="50%" cy="38%" r="52%" fx="50%" fy="38%">
+      <stop offset="0%" stop-color="#6868C2" stop-opacity="0.28"/>
+      <stop offset="48%" stop-color="#976391" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#0A0A0C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowLeft" cx="15%" cy="85%" r="42%">
+      <stop offset="0%" stop-color="#48639C" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0A0A0C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="85%" cy="18%" r="42%">
+      <stop offset="0%" stop-color="#976391" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0A0A0C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pulseGrad" x1="112" y1="120" x2="400" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#48639C"/>
+      <stop offset="50%" stop-color="#6868C2"/>
+      <stop offset="100%" stop-color="#976391"/>
+    </linearGradient>
+    <linearGradient id="wordGrad" x1="520" y1="260" x2="760" y2="365" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#EEF0F2"/>
+      <stop offset="100%" stop-color="#C9CAE4"/>
+    </linearGradient>
+    <linearGradient id="lineFadeL" x1="160" y1="210" x2="460" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6868C2" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#6868C2" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="lineFadeR" x1="820" y1="210" x2="1120" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#976391" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#976391" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="canvasClip">
+      <rect width="1280" height="420" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#canvasClip)">
+    <!-- Onyx base + ambient audiophile glows -->
+    <rect width="1280" height="420" fill="#0A0A0C"/>
+    <rect width="1280" height="420" fill="url(#glowCenter)"/>
+    <rect width="1280" height="420" fill="url(#glowLeft)"/>
+    <rect width="1280" height="420" fill="url(#glowRight)"/>
+
+    <!-- Subtle acoustic horizon hairlines -->
+    <line x1="120" y1="154" x2="496" y2="154" stroke="url(#lineFadeL)" stroke-width="1.5"/>
+    <line x1="784" y1="154" x2="1160" y2="154" stroke="url(#lineFadeR)" stroke-width="1.5"/>
+
+    <!-- Minimal ambient equalizer ticks on far sides -->
+    <g opacity="0.22">
+      <rect x="240" y="140" width="4" height="28" rx="2" fill="#6868C2"/>
+      <rect x="256" y="128" width="4" height="52" rx="2" fill="#6868C2"/>
+      <rect x="272" y="136" width="4" height="36" rx="2" fill="#6868C2"/>
+      <rect x="288" y="144" width="4" height="20" rx="2" fill="#6868C2"/>
+
+      <rect x="988" y="144" width="4" height="20" rx="2" fill="#976391"/>
+      <rect x="1004" y="136" width="4" height="36" rx="2" fill="#976391"/>
+      <rect x="1020" y="128" width="4" height="52" rx="2" fill="#976391"/>
+      <rect x="1036" y="140" width="4" height="28" rx="2" fill="#976391"/>
+    </g>
+
+    <!-- Centered PulseHorizon Logo Badge (164x164 centered at x=640, y=154) -->
+    <g transform="translate(558, 72)">
+      <rect x="0" y="0" width="164" height="164" rx="40" fill="#121215"/>
+      <rect x="1.5" y="1.5" width="161" height="161" rx="38.5" stroke="#282834" stroke-width="3"/>
+      <g transform="scale(0.3203125)">
+        <rect x="112" y="168" width="36" height="128" rx="18" fill="url(#pulseGrad)" opacity="0.65"/>
+        <rect x="175" y="132" width="36" height="184" rx="18" fill="url(#pulseGrad)" opacity="0.88"/>
+        <rect x="238" y="188" width="36" height="204" rx="18" fill="#EEF0F2"/>
+        <rect x="301" y="132" width="36" height="184" rx="18" fill="url(#pulseGrad)" opacity="0.88"/>
+        <rect x="364" y="168" width="36" height="128" rx="18" fill="url(#pulseGrad)" opacity="0.65"/>
+      </g>
+    </g>
+
+    <!-- Large Centered Wordmark Below Logo -->
+    <text
+      x="640"
+      y="344"
+      text-anchor="middle"
+      font-family="Inter Display, Inter, Liberation Sans, sans-serif"
+      font-size="104"
+      font-weight="700"
+      letter-spacing="-3"
+      fill="url(#wordGrad)"
+    >Ytro</text>
+
+    <!-- Subtle outer border -->
+    <rect x="1" y="1" width="1278" height="418" rx="27" stroke="#23232B" stroke-width="2"/>
+  </g>
+</svg>
