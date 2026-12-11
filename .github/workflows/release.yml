@@ -82,7 +82,7 @@ jobs:
         with:
           projectPath: "./tauri-app"
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}
-          releaseName: "ytms-player __VERSION__"
+          releaseName: "Ytro __VERSION__"
           releaseBody: "Consulte el historial de cambios en docs/changelog.md para conocer las novedades de esta versión."
           releaseDraft: false
           prerelease: false

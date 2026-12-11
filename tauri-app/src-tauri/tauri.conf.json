@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ytms-player",
+  "productName": "Ytro",
   "version": "1.13.1",
   "identifier": "com.ytms-player.desktop",
   "build": {
