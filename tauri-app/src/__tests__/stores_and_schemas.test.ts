@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { formatBytes, formatDuration, formatHumanDuration } from "@/lib/utils";
 import { PersistentPlayer } from "@/components/PersistentPlayer";
 import { DownloadsView } from "@/features/downloads/DownloadsView";
@@ -20,8 +27,12 @@ import { useLibraryStore } from "@/stores/useLibraryStore";
 import { useLogStore } from "@/stores/useLogStore";
 import {
   downloadFormSchema,
+  extractYoutubePlaylistId,
+  extractYoutubeVideoId,
   playlistFormSchema,
+  playlistMetadataFormSchema,
   progressEventSchema,
+  trackMetadataFormSchema,
   workspaceConfigSchema,
   youtubeUrlSchema,
 } from "@/schemas/validation";
@@ -3137,6 +3148,194 @@ describe("Error Logs and Diagnostics Subsystem (useLogStore & logger)", () => {
       expect(heart).not.toBeNull();
       expect(heart?.getAttribute("class")).toContain("fill-primary");
       expect(heart?.getAttribute("class")).toContain("text-primary");
+    });
+  });
+
+  describe("Metadata Editing for Tracks and Playlists (TrackInfoModal, PlaylistInfoModal & Stores)", () => {
+    it("extracts YouTube video and playlist IDs from pasted URLs and validates metadata schemas", () => {
+      expect(
+        extractYoutubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s"),
+      ).toBe("dQw4w9WgXcQ");
+      expect(extractYoutubeVideoId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+      expect(extractYoutubeVideoId("local_track_123")).toBe("local_track_123");
+
+      expect(
+        extractYoutubePlaylistId(
+          "https://www.youtube.com/playlist?list=PL1234567890abcdef",
+        ),
+      ).toBe("PL1234567890abcdef");
+      expect(extractYoutubePlaylistId("PLrawPlaylistId99")).toBe("PLrawPlaylistId99");
+
+      expect(
+        trackMetadataFormSchema.safeParse({
+          title: "Canción",
+          artist: "Artista",
+          youtubeId: "../bad/id",
+        }).success,
+      ).toBe(false);
+
+      expect(
+        playlistMetadataFormSchema.safeParse({
+          title: "Mi Playlist",
+          youtubePlaylistId: "PLvalid_123456",
+        }).success,
+      ).toBe(true);
+    });
+
+    it("edits track title, artist and youtube_id in TrackInfoModal and syncs library and player stores", async () => {
+      const initialTrack: Track = {
+        id: 301,
+        youtube_id: "oldTrackId1",
+        title: "Old Title",
+        artist: "Old Artist",
+        duration: 210,
+        audio_path: "/ws/tracks/oldTrackId1.mp3",
+        thumbnail_path: "/ws/thumbnails/oldTrackId1.jpg",
+        file_extension: "mp3",
+        file_size: 4096,
+        liked: false,
+        synced: true,
+        origin: "youtube",
+        is_missing: false,
+        published_at: null,
+        created_at: "2026-12-10T00:00:00Z",
+      };
+
+      const updatedTrack: Track = {
+        ...initialTrack,
+        youtube_id: "dQw4w9WgXcQ",
+        title: "Fixed Title",
+        artist: "Fixed Artist",
+        audio_path: "/ws/tracks/dQw4w9WgXcQ.mp3",
+        thumbnail_path: "/ws/thumbnails/dQw4w9WgXcQ.jpg",
+        synced: false,
+      };
+
+      useLibraryStore.setState({ tracks: [initialTrack], missingTracks: [] });
+      usePlayerStore.setState({
+        currentTrack: initialTrack,
+        queue: [initialTrack],
+        originalQueue: [initialTrack],
+        currentIndex: 0,
+      });
+
+      const spy = vi
+        .spyOn(tauriApi, "updateTrackMetadata")
+        .mockResolvedValueOnce(updatedTrack);
+      const refreshPlaylistsSpy = vi
+        .spyOn(tauriApi, "getPlaylists")
+        .mockResolvedValueOnce([]);
+      const refreshMapSpy = vi
+        .spyOn(tauriApi, "getPlaylistTrackMap")
+        .mockResolvedValueOnce({});
+
+      const { getByRole, getByLabelText, getByText } = render(
+        React.createElement(TrackInfoModal, {
+          track: initialTrack,
+          isOpen: true,
+          onClose: vi.fn(),
+        }),
+      );
+
+      fireEvent.click(getByRole("button", { name: /Editar metadatos/i }));
+
+      fireEvent.change(getByLabelText(/Nombre \/ Título/i), {
+        target: { value: "Fixed Title" },
+      });
+      fireEvent.change(getByLabelText(/Artista/i), {
+        target: { value: "Fixed Artist" },
+      });
+      fireEvent.change(getByLabelText(/ID de la canción/i), {
+        target: { value: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
+      });
+
+      fireEvent.click(getByRole("button", { name: /Guardar cambios/i }));
+
+      await waitFor(() => {
+        expect(spy).toHaveBeenCalledWith(
+          301,
+          "dQw4w9WgXcQ",
+          "Fixed Title",
+          "Fixed Artist",
+        );
+      });
+
+      await waitFor(() => {
+        expect(getByText("Fixed Title")).toBeInTheDocument();
+      });
+
+      expect(useLibraryStore.getState().tracks[0].youtube_id).toBe("dQw4w9WgXcQ");
+      expect(usePlayerStore.getState().currentTrack?.youtube_id).toBe("dQw4w9WgXcQ");
+      expect(usePlayerStore.getState().currentTrack?.title).toBe("Fixed Title");
+
+      spy.mockRestore();
+      refreshPlaylistsSpy.mockRestore();
+      refreshMapSpy.mockRestore();
+    });
+
+    it("edits playlist title and youtube_playlist_id in PlaylistInfoModal and updates store", async () => {
+      const initialPlaylist: Playlist = {
+        id: 401,
+        title: "Playlist Erronea",
+        youtube_playlist_id: "PLwrongId000",
+        cover_path: null,
+        track_count: 2,
+        created_at: "2026-12-10T00:00:00Z",
+      };
+
+      const updatedPlaylist: Playlist = {
+        ...initialPlaylist,
+        title: "Playlist Corregida",
+        youtube_playlist_id: "PLcorrectId999",
+      };
+
+      useLibraryStore.setState({
+        playlists: [initialPlaylist],
+        activePlaylist: { playlist: initialPlaylist, tracks: [] },
+      });
+
+      const spy = vi
+        .spyOn(tauriApi, "updatePlaylistMetadata")
+        .mockResolvedValueOnce(updatedPlaylist);
+
+      const { getByRole, getByLabelText, getByText } = render(
+        React.createElement(PlaylistInfoModal, {
+          playlist: initialPlaylist,
+          tracks: [],
+          isOpen: true,
+          onClose: vi.fn(),
+        }),
+      );
+
+      fireEvent.click(getByRole("button", { name: /Editar metadatos/i }));
+
+      fireEvent.change(getByLabelText(/Nombre de la playlist/i), {
+        target: { value: "Playlist Corregida" },
+      });
+      fireEvent.change(getByLabelText(/ID de playlist de YouTube/i), {
+        target: {
+          value: "https://www.youtube.com/playlist?list=PLcorrectId999",
+        },
+      });
+
+      fireEvent.click(getByRole("button", { name: /Guardar cambios/i }));
+
+      await waitFor(() => {
+        expect(spy).toHaveBeenCalledWith(401, "Playlist Corregida", "PLcorrectId999");
+      });
+
+      await waitFor(() => {
+        expect(getByText("Playlist Corregida")).toBeInTheDocument();
+      });
+
+      expect(useLibraryStore.getState().playlists[0].youtube_playlist_id).toBe(
+        "PLcorrectId999",
+      );
+      expect(
+        useLibraryStore.getState().activePlaylist?.playlist.youtube_playlist_id,
+      ).toBe("PLcorrectId999");
+
+      spy.mockRestore();
     });
   });
 });

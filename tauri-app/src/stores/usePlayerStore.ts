@@ -48,7 +48,10 @@ export interface PlayerState {
   clearQueue: () => void;
   cycleRepeatMode: () => void;
   toggleShuffle: () => void;
-  updateTrackMetadata: (track: Partial<Track> & { youtube_id: string }) => void;
+  updateTrackMetadata: (
+    track: Partial<Track> & { youtube_id: string },
+    previousYoutubeId?: string,
+  ) => void;
 }
 
 const STORAGE_KEY = "ytms_player_preferences";
@@ -600,16 +603,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
   },
 
-  updateTrackMetadata: (updated) => {
+  updateTrackMetadata: (updated, previousYoutubeId) => {
     set((state) => {
+      const matchesTrack = (item: Track) =>
+        (updated.id !== undefined && item.id === updated.id) ||
+        item.youtube_id === (previousYoutubeId ?? updated.youtube_id);
+
       let nextCurrent = state.currentTrack;
-      if (state.currentTrack && state.currentTrack.youtube_id === updated.youtube_id) {
+      if (state.currentTrack && matchesTrack(state.currentTrack)) {
         nextCurrent = { ...state.currentTrack, ...updated };
+        savePersistedPreferences({ currentTrack: nextCurrent });
       }
       const updateList = (list: Track[]) =>
-        list.map((item) =>
-          item.youtube_id === updated.youtube_id ? { ...item, ...updated } : item,
-        );
+        list.map((item) => (matchesTrack(item) ? { ...item, ...updated } : item));
       return {
         currentTrack: nextCurrent,
         queue: updateList(state.queue),

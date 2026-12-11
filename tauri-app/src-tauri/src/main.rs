@@ -16,7 +16,8 @@ use interfaces::commands::{
     preview_playlist_url, rate_video, read_audio_data_url, recover_track, refresh_track_metadata,
     register_track, remove_saved_workspace, remove_track_from_playlist, search_youtube_tracks,
     select_workspace, set_microservice_url, set_preferred_audio_format, start_download, sync_likes,
-    sync_playlist_tracks, toggle_track_like, verify_integrity,
+    sync_playlist_tracks, toggle_track_like, update_playlist_metadata, update_track_metadata,
+    verify_integrity,
 };
 use interfaces::state::AppState;
 
@@ -101,9 +102,11 @@ fn main() {
             register_track,
             confirm_sse_download,
             toggle_track_like,
+            update_track_metadata,
             delete_track,
             recover_track,
             create_playlist,
+            update_playlist_metadata,
             get_playlists,
             get_playlist_details,
             get_playlist_track_map,
@@ -596,6 +599,166 @@ mod tests {
             .expect("exists");
         assert_eq!(fetched_local.liked, None);
         assert!(!fetched_local.synced);
+
+        let _ = fs::remove_dir_all(&ws_dir);
+    }
+
+    #[test]
+    fn update_track_metadata_updates_fields_and_renames_files() {
+        let ws_dir = temp_workspace_dir("track_meta_update");
+        let manager = LocalWorkspaceManager::new();
+        manager.initialize_or_validate(&ws_dir).expect("init ws");
+        let store = SqliteWorkspaceStore::open(&ws_dir).expect("open db");
+
+        let old_id = "oldTrackId1";
+        let new_id = "newTrackId2";
+        let old_audio = ws_dir.join("tracks").join(format!("{old_id}.mp3"));
+        let old_thumb = ws_dir.join("thumbnails").join(format!("{old_id}.jpg"));
+        fs::write(&old_audio, b"fake mp3 audio data").expect("write audio");
+        fs::write(&old_thumb, b"fake jpg thumb").expect("write thumb");
+
+        let track = track_usecases::register_or_update_track(
+            &ws_dir,
+            NewTrack {
+                youtube_id: old_id.to_string(),
+                title: "Original Title".to_string(),
+                artist: "Original Artist".to_string(),
+                duration: 200,
+                published_at: None,
+                file_extension: "mp3".to_string(),
+                thumbnail_path: None,
+                synced: true,
+                liked: Some(true),
+                is_missing: false,
+                file_size: 19,
+                origin: "youtube".to_string(),
+            },
+            &manager,
+            &store,
+        )
+        .expect("register track");
+
+        let playlist = playlist_usecases::create_playlist("Cover Test", None, &store)
+            .expect("create playlist");
+        playlist_usecases::add_track_to_playlist(playlist.id, track.id, &store)
+            .expect("link track");
+
+        // Registrar otro track para validar rechazo de duplicados
+        let other = track_usecases::register_or_update_track(
+            &ws_dir,
+            NewTrack {
+                youtube_id: "existingId9".to_string(),
+                title: "Other".to_string(),
+                artist: "Artist".to_string(),
+                duration: 100,
+                published_at: None,
+                file_extension: "mp3".to_string(),
+                thumbnail_path: None,
+                synced: false,
+                liked: None,
+                is_missing: true,
+                file_size: 0,
+                origin: "youtube".to_string(),
+            },
+            &manager,
+            &store,
+        )
+        .expect("register other");
+
+        // Rechazar ID duplicado
+        let dup_err = track_usecases::update_track_metadata(
+            &ws_dir,
+            track.id,
+            &other.youtube_id,
+            "Dup",
+            "Artist",
+            &manager,
+            &store,
+        );
+        assert!(dup_err.is_err());
+
+        // Actualizar título, artista e ID
+        let updated = track_usecases::update_track_metadata(
+            &ws_dir,
+            track.id,
+            new_id,
+            "Updated Title",
+            "Updated Artist",
+            &manager,
+            &store,
+        )
+        .expect("update track metadata");
+
+        assert_eq!(updated.id, track.id);
+        assert_eq!(updated.youtube_id, new_id);
+        assert_eq!(updated.title, "Updated Title");
+        assert_eq!(updated.artist, "Updated Artist");
+        assert!(!updated.is_missing);
+        assert!(!updated.synced);
+
+        let new_audio = ws_dir.join("tracks").join(format!("{new_id}.mp3"));
+        let new_thumb = ws_dir.join("thumbnails").join(format!("{new_id}.jpg"));
+        assert!(!old_audio.exists());
+        assert!(!old_thumb.exists());
+        assert!(new_audio.is_file());
+        assert!(new_thumb.is_file());
+        assert_eq!(
+            updated.thumbnail_path.as_deref(),
+            Some(new_thumb.to_string_lossy().as_ref())
+        );
+
+        // Verificar que la portada de la playlist se actualizó automáticamente
+        let refreshed_pl =
+            playlist_usecases::get_playlist_with_tracks(playlist.id, &store).expect("get playlist");
+        assert_eq!(
+            refreshed_pl.playlist.cover_path.as_deref(),
+            Some(new_thumb.to_string_lossy().as_ref())
+        );
+
+        let _ = fs::remove_dir_all(&ws_dir);
+    }
+
+    #[test]
+    fn update_playlist_metadata_updates_title_and_youtube_id() {
+        let ws_dir = temp_workspace_dir("playlist_meta_update");
+        let manager = LocalWorkspaceManager::new();
+        manager.initialize_or_validate(&ws_dir).expect("init ws");
+        let store = SqliteWorkspaceStore::open(&ws_dir).expect("open db");
+
+        let pl1 = playlist_usecases::create_playlist("Mi Lista", Some("PLwrongId12345"), &store)
+            .expect("create pl1");
+        let _pl2 = playlist_usecases::create_playlist("Otra Lista", Some("PLtakenId67890"), &store)
+            .expect("create pl2");
+
+        // Actualizar título y corregir YouTube Playlist ID
+        let updated = playlist_usecases::update_playlist_metadata(
+            pl1.id,
+            "Mi Lista Corregida",
+            Some("PLcorrectId12345"),
+            &store,
+        )
+        .expect("update pl1");
+        assert_eq!(updated.title, "Mi Lista Corregida");
+        assert_eq!(
+            updated.youtube_playlist_id.as_deref(),
+            Some("PLcorrectId12345")
+        );
+
+        // Rechazar ID duplicado de otra playlist
+        let dup_err = playlist_usecases::update_playlist_metadata(
+            pl1.id,
+            "Mi Lista Corregida",
+            Some("PLtakenId67890"),
+            &store,
+        );
+        assert!(dup_err.is_err());
+
+        // Limpiar YouTube Playlist ID (convertir en local)
+        let cleared =
+            playlist_usecases::update_playlist_metadata(pl1.id, "Solo Local", Some("   "), &store)
+                .expect("clear youtube id");
+        assert_eq!(cleared.title, "Solo Local");
+        assert_eq!(cleared.youtube_playlist_id, None);
 
         let _ = fs::remove_dir_all(&ws_dir);
     }

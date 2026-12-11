@@ -12,6 +12,7 @@ use crate::domain::errors::DomainResult;
 pub trait TrackRepository: Send + Sync {
     fn upsert_track(&self, track: &NewTrack) -> DomainResult<Track>;
     fn get_all_tracks(&self) -> DomainResult<Vec<Track>>;
+    fn get_track_by_id(&self, track_id: i64) -> DomainResult<Option<Track>>;
     fn get_track_by_youtube_id(&self, youtube_id: &str) -> DomainResult<Option<Track>>;
     fn get_missing_tracks(&self) -> DomainResult<Vec<Track>>;
     fn update_missing_status(
@@ -28,6 +29,18 @@ pub trait TrackRepository: Send + Sync {
         synced: bool,
     ) -> DomainResult<Track>;
     fn apply_synced_likes(&self, items: &[LikeSyncItemDto]) -> DomainResult<usize>;
+    #[allow(clippy::too_many_arguments)]
+    fn update_track_metadata(
+        &self,
+        track_id: i64,
+        new_youtube_id: &str,
+        title: &str,
+        artist: &str,
+        thumbnail_path: Option<&str>,
+        is_missing: bool,
+        file_size: i64,
+        synced: bool,
+    ) -> DomainResult<Track>;
     fn delete_track(&self, youtube_id: &str) -> DomainResult<()>;
     fn record_download_history(
         &self,
@@ -47,6 +60,12 @@ pub trait TrackRepository: Send + Sync {
 pub trait PlaylistRepository: Send + Sync {
     fn create_playlist(
         &self,
+        title: &str,
+        youtube_playlist_id: Option<&str>,
+    ) -> DomainResult<Playlist>;
+    fn update_playlist_metadata(
+        &self,
+        playlist_id: i64,
         title: &str,
         youtube_playlist_id: Option<&str>,
     ) -> DomainResult<Playlist>;
@@ -80,6 +99,14 @@ pub trait WorkspaceManagerPort: Send + Sync {
         youtube_id: &str,
         extension: &str,
     ) -> DomainResult<()>;
+    fn rename_physical_files(
+        &self,
+        root_path: &Path,
+        old_youtube_id: &str,
+        new_youtube_id: &str,
+        extension: &str,
+        current_thumbnail_path: Option<&str>,
+    ) -> DomainResult<Option<String>>;
     fn scan_orphan_track_files(
         &self,
         root_path: &Path,

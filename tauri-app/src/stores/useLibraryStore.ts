@@ -60,11 +60,22 @@ export interface LibraryStoreState {
   importLocalFiles: (filePaths: string[]) => Promise<Track[]>;
   deleteOrphanFile: (youtubeId: string, fileExtension: string) => Promise<void>;
   toggleLike: (youtubeId: string, liked: boolean | null) => Promise<void>;
+  updateTrackMetadata: (
+    trackId: number,
+    youtubeId: string,
+    title: string,
+    artist: string,
+  ) => Promise<Track>;
   deleteTrack: (youtubeId: string, deleteFiles: boolean) => Promise<void>;
   refreshPlaylists: () => Promise<void>;
   refreshPlaylistTrackMap: () => Promise<void>;
   selectPlaylist: (playlistId: number | null) => Promise<void>;
   createPlaylist: (title: string, youtubePlaylistId?: string) => Promise<Playlist>;
+  updatePlaylistMetadata: (
+    playlistId: number,
+    title: string,
+    youtubePlaylistId?: string | null,
+  ) => Promise<Playlist>;
   addTrackToPlaylist: (playlistId: number, trackId: number) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: number, trackId: number) => Promise<void>;
   deletePlaylist: (playlistId: number) => Promise<void>;
@@ -483,6 +494,64 @@ export const useLibraryStore = create<LibraryStoreState>((set, get) => ({
     const created = await tauriApi.createPlaylist(title, youtubePlaylistId);
     await get().refreshPlaylists();
     return created;
+  },
+
+  updateTrackMetadata: async (trackId, youtubeId, title, artist) => {
+    const previous = get().tracks.find((t) => t.id === trackId);
+    const updated = await tauriApi.updateTrackMetadata(
+      trackId,
+      youtubeId,
+      title,
+      artist,
+    );
+    set((state) => ({
+      tracks: state.tracks.map((t) => (t.id === trackId ? updated : t)),
+      missingTracks: updated.is_missing
+        ? state.missingTracks.some((t) => t.id === trackId)
+          ? state.missingTracks.map((t) => (t.id === trackId ? updated : t))
+          : [updated, ...state.missingTracks]
+        : state.missingTracks.filter((t) => t.id !== trackId),
+      activePlaylist: state.activePlaylist
+        ? {
+            ...state.activePlaylist,
+            tracks: state.activePlaylist.tracks.map((t) =>
+              t.id === trackId ? updated : t,
+            ),
+          }
+        : null,
+    }));
+    usePlayerStore.getState().updateTrackMetadata(updated, previous?.youtube_id);
+    if (previous && previous.thumbnail_path !== updated.thumbnail_path) {
+      void get().refreshPlaylists();
+    }
+    toast.success(
+      "Metadatos actualizados",
+      `Se guardaron los cambios de "${updated.title}"`,
+    );
+    return updated;
+  },
+
+  updatePlaylistMetadata: async (playlistId, title, youtubePlaylistId) => {
+    const updated = await tauriApi.updatePlaylistMetadata(
+      playlistId,
+      title,
+      youtubePlaylistId,
+    );
+    set((state) => ({
+      playlists: state.playlists.map((p) => (p.id === playlistId ? updated : p)),
+      activePlaylist:
+        state.activePlaylist && state.activePlaylist.playlist.id === playlistId
+          ? {
+              ...state.activePlaylist,
+              playlist: updated,
+            }
+          : state.activePlaylist,
+    }));
+    toast.success(
+      "Playlist actualizada",
+      `Se guardaron los cambios de "${updated.title}"`,
+    );
+    return updated;
   },
 
   addTrackToPlaylist: async (playlistId, trackId) => {

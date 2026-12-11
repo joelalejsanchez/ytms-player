@@ -233,6 +233,29 @@ impl TrackRepository for SqliteWorkspaceStore {
         Ok(tracks)
     }
 
+    fn get_track_by_id(&self, track_id: i64) -> DomainResult<Option<Track>> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| DomainError::PersistenceError(format!("Mutex poisoned: {e}")))?;
+
+        let mut stmt = conn
+            .prepare(
+                r"
+                SELECT id, youtube_id, title, artist, duration, published_at,
+                       file_extension, thumbnail_path, synced, liked, is_missing,
+                       file_size, created_at, origin
+                FROM tracks
+                WHERE id = ?1
+                ",
+            )
+            .map_err(|e| DomainError::PersistenceError(format!("Prepare failed: {e}")))?;
+
+        stmt.query_row(params![track_id], |row| self.map_row_to_track(row))
+            .optional()
+            .map_err(|e| DomainError::PersistenceError(format!("Query track by id failed: {e}")))
+    }
+
     fn get_track_by_youtube_id(&self, youtube_id: &str) -> DomainResult<Option<Track>> {
         let conn = self
             .conn
@@ -418,6 +441,112 @@ impl TrackRepository for SqliteWorkspaceStore {
             .map_err(|e| DomainError::PersistenceError(format!("Commit failed: {e}")))?;
 
         Ok(updated_count)
+    }
+
+    fn update_track_metadata(
+        &self,
+        track_id: i64,
+        new_youtube_id: &str,
+        title: &str,
+        artist: &str,
+        thumbnail_path: Option<&str>,
+        is_missing: bool,
+        file_size: i64,
+        synced: bool,
+    ) -> DomainResult<Track> {
+        let mut conn = self
+            .conn
+            .lock()
+            .map_err(|e| DomainError::PersistenceError(format!("Mutex poisoned: {e}")))?;
+
+        let tx = conn
+            .transaction()
+            .map_err(|e| DomainError::PersistenceError(format!("Transaction error: {e}")))?;
+
+        let existing: Option<(String, Option<String>)> = tx
+            .query_row(
+                "SELECT youtube_id, thumbnail_path FROM tracks WHERE id = ?1",
+                params![track_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| {
+                DomainError::PersistenceError(format!("Query existing track failed: {e}"))
+            })?;
+
+        let (old_youtube_id, old_thumbnail_path) =
+            existing.ok_or_else(|| DomainError::TrackNotFound(track_id.to_string()))?;
+
+        if new_youtube_id != old_youtube_id {
+            let duplicate: Option<i64> = tx
+                .query_row(
+                    "SELECT id FROM tracks WHERE youtube_id = ?1 AND id != ?2",
+                    params![new_youtube_id, track_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|e| {
+                    DomainError::PersistenceError(format!("Duplicate check failed: {e}"))
+                })?;
+
+            if duplicate.is_some() {
+                return Err(DomainError::ValidationError(format!(
+                    "Ya existe otra canción con el ID '{new_youtube_id}'"
+                )));
+            }
+        }
+
+        tx.execute(
+            r"
+            UPDATE tracks
+            SET youtube_id = ?1,
+                title = ?2,
+                artist = ?3,
+                thumbnail_path = ?4,
+                is_missing = ?5,
+                file_size = ?6,
+                synced = ?7
+            WHERE id = ?8
+            ",
+            params![
+                new_youtube_id,
+                title,
+                artist,
+                thumbnail_path,
+                is_missing,
+                file_size,
+                synced,
+                track_id
+            ],
+        )
+        .map_err(|e| {
+            DomainError::PersistenceError(format!("Failed to update track metadata: {e}"))
+        })?;
+
+        if let (Some(old_thumb), Some(new_thumb)) = (old_thumbnail_path.as_deref(), thumbnail_path)
+        {
+            if old_thumb != new_thumb {
+                let _ = tx.execute(
+                    "UPDATE playlists SET cover_path = ?1 WHERE cover_path = ?2",
+                    params![new_thumb, old_thumb],
+                );
+            }
+        }
+
+        if new_youtube_id != old_youtube_id {
+            let _ = tx.execute(
+                "UPDATE download_history SET youtube_id = ?1 WHERE youtube_id = ?2",
+                params![new_youtube_id, old_youtube_id],
+            );
+        }
+
+        tx.commit()
+            .map_err(|e| DomainError::PersistenceError(format!("Commit failed: {e}")))?;
+
+        drop(conn);
+
+        self.get_track_by_id(track_id)?
+            .ok_or_else(|| DomainError::TrackNotFound(track_id.to_string()))
     }
 
     fn delete_track(&self, youtube_id: &str) -> DomainResult<()> {
@@ -678,6 +807,104 @@ impl PlaylistRepository for SqliteWorkspaceStore {
                 },
             )
             .map_err(|e| DomainError::PersistenceError(format!("Fetch playlist failed: {e}")))?;
+
+        tx.commit()
+            .map_err(|e| DomainError::PersistenceError(format!("Commit failed: {e}")))?;
+
+        Ok(playlist)
+    }
+
+    fn update_playlist_metadata(
+        &self,
+        playlist_id: i64,
+        title: &str,
+        youtube_playlist_id: Option<&str>,
+    ) -> DomainResult<Playlist> {
+        let mut conn = self
+            .conn
+            .lock()
+            .map_err(|e| DomainError::PersistenceError(format!("Mutex poisoned: {e}")))?;
+
+        let tx = conn
+            .transaction()
+            .map_err(|e| DomainError::PersistenceError(format!("Transaction error: {e}")))?;
+
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM playlists WHERE id = ?1",
+                params![playlist_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| DomainError::PersistenceError(format!("Query playlist failed: {e}")))?;
+
+        if exists.is_none() {
+            return Err(DomainError::PlaylistNotFound(playlist_id));
+        }
+
+        let normalized_yt_id = youtube_playlist_id.map(str::trim).filter(|s| !s.is_empty());
+
+        if let Some(yt_pl_id) = normalized_yt_id {
+            let duplicate: Option<i64> = tx
+                .query_row(
+                    "SELECT id FROM playlists WHERE youtube_playlist_id = ?1 AND id != ?2",
+                    params![yt_pl_id, playlist_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|e| {
+                    DomainError::PersistenceError(format!("Duplicate playlist check failed: {e}"))
+                })?;
+
+            if duplicate.is_some() {
+                return Err(DomainError::ValidationError(format!(
+                    "Ya existe otra playlist con el ID '{yt_pl_id}'"
+                )));
+            }
+        }
+
+        tx.execute(
+            "UPDATE playlists SET title = ?1, youtube_playlist_id = ?2 WHERE id = ?3",
+            params![title, normalized_yt_id, playlist_id],
+        )
+        .map_err(|e| {
+            DomainError::PersistenceError(format!("Failed to update playlist metadata: {e}"))
+        })?;
+
+        let playlist = tx
+            .query_row(
+                r"
+                SELECT p.id, p.title, p.youtube_playlist_id,
+                       COALESCE(
+                           p.cover_path,
+                           (
+                               SELECT t.thumbnail_path
+                               FROM tracks t
+                               INNER JOIN playlist_tracks pt2 ON pt2.track_id = t.id
+                               WHERE pt2.playlist_id = p.id AND t.thumbnail_path IS NOT NULL AND t.thumbnail_path != ''
+                               LIMIT 1
+                           )
+                       ) as cover_path,
+                       COUNT(pt.track_id) as track_count, p.created_at
+                FROM playlists p
+                LEFT JOIN playlist_tracks pt ON pt.playlist_id = p.id
+                WHERE p.id = ?1
+                GROUP BY p.id
+                ",
+                params![playlist_id],
+                |row| {
+                    let count: i64 = row.get(4)?;
+                    Ok(Playlist {
+                        id: row.get(0)?,
+                        title: row.get(1)?,
+                        youtube_playlist_id: row.get(2)?,
+                        cover_path: row.get(3)?,
+                        track_count: usize::try_from(count).unwrap_or(0),
+                        created_at: row.get(5)?,
+                    })
+                },
+            )
+            .map_err(|e| DomainError::PersistenceError(format!("Fetch updated playlist failed: {e}")))?;
 
         tx.commit()
             .map_err(|e| DomainError::PersistenceError(format!("Commit failed: {e}")))?;

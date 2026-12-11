@@ -184,6 +184,92 @@ impl WorkspaceManagerPort for LocalWorkspaceManager {
         Ok(())
     }
 
+    fn rename_physical_files(
+        &self,
+        root_path: &Path,
+        old_youtube_id: &str,
+        new_youtube_id: &str,
+        extension: &str,
+        current_thumbnail_path: Option<&str>,
+    ) -> DomainResult<Option<String>> {
+        if old_youtube_id == new_youtube_id {
+            return Ok(current_thumbnail_path.map(str::to_string));
+        }
+
+        let clean_ext = extension.trim().trim_start_matches('.');
+        let old_audio = root_path
+            .join("tracks")
+            .join(format!("{old_youtube_id}.{clean_ext}"));
+        let new_audio = root_path
+            .join("tracks")
+            .join(format!("{new_youtube_id}.{clean_ext}"));
+
+        if old_audio.exists() && new_audio.exists() {
+            return Err(DomainError::FilesystemError(format!(
+                "Ya existe un archivo de audio para el ID '{new_youtube_id}'"
+            )));
+        }
+
+        // Determinar miniatura origen y destino
+        let old_thumb = current_thumbnail_path
+            .filter(|p| !p.trim().is_empty())
+            .map(PathBuf::from)
+            .filter(|p| p.is_file())
+            .or_else(|| {
+                let default_thumb = root_path
+                    .join("thumbnails")
+                    .join(format!("{old_youtube_id}.jpg"));
+                if default_thumb.is_file() {
+                    Some(default_thumb)
+                } else {
+                    None
+                }
+            });
+
+        let new_thumb = old_thumb.as_ref().map(|src| {
+            let thumb_ext = src
+                .extension()
+                .and_then(|e| e.to_str())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("jpg");
+            root_path
+                .join("thumbnails")
+                .join(format!("{new_youtube_id}.{thumb_ext}"))
+        });
+
+        if let Some(ref dst_thumb) = new_thumb {
+            if dst_thumb.exists() {
+                return Err(DomainError::FilesystemError(format!(
+                    "Ya existe una miniatura para el ID '{new_youtube_id}'"
+                )));
+            }
+        }
+
+        let mut renamed_audio = false;
+        if old_audio.exists() {
+            fs::rename(&old_audio, &new_audio).map_err(|e| {
+                DomainError::FilesystemError(format!("Failed to rename audio file: {e}"))
+            })?;
+            renamed_audio = true;
+        }
+
+        let final_thumb = if let (Some(src), Some(dst)) = (old_thumb, new_thumb) {
+            if let Err(e) = fs::rename(&src, &dst) {
+                if renamed_audio {
+                    let _ = fs::rename(&new_audio, &old_audio);
+                }
+                return Err(DomainError::FilesystemError(format!(
+                    "Failed to rename thumbnail file: {e}"
+                )));
+            }
+            Some(dst.to_string_lossy().to_string())
+        } else {
+            self.resolve_thumbnail_path(root_path, new_youtube_id)
+        };
+
+        Ok(final_thumb)
+    }
+
     fn scan_orphan_track_files(
         &self,
         root_path: &Path,

@@ -238,6 +238,37 @@ pub async fn toggle_track_like(
     .map_err(|e| DomainError::MicroserviceError(format!("Toggle like task failed: {e}")))?
 }
 
+/// Actualiza los metadatos de un track (título, artista y `youtube_id`) renombrando archivos físicos si cambia el ID.
+#[tauri::command]
+pub async fn update_track_metadata(
+    track_id: i64,
+    youtube_id: String,
+    title: String,
+    artist: String,
+    state: State<'_, AppState>,
+) -> DomainResult<Track> {
+    let ctx = state.active_workspace()?;
+    let root_path = ctx.root_path.clone();
+    let manager = state.workspace_manager.clone();
+    let store = ctx.store.clone();
+
+    tokio::task::spawn_blocking(move || {
+        track_usecases::update_track_metadata(
+            &root_path,
+            track_id,
+            &youtube_id,
+            &title,
+            &artist,
+            &manager,
+            store.as_ref(),
+        )
+    })
+    .await
+    .map_err(|e| {
+        DomainError::MicroserviceError(format!("Update track metadata task failed: {e}"))
+    })?
+}
+
 /// Elimina un track de SQLite y opcionalmente sus archivos en `/tracks` y `/thumbnails`.
 #[tauri::command]
 pub async fn delete_track(
@@ -295,6 +326,23 @@ pub fn create_playlist(
 ) -> DomainResult<Playlist> {
     let ctx = state.active_workspace()?;
     playlist_usecases::create_playlist(&title, youtube_playlist_id.as_deref(), ctx.store.as_ref())
+}
+
+/// Actualiza el título y/o `youtube_playlist_id` de una playlist existente.
+#[tauri::command]
+pub fn update_playlist_metadata(
+    playlist_id: i64,
+    title: String,
+    youtube_playlist_id: Option<String>,
+    state: State<'_, AppState>,
+) -> DomainResult<Playlist> {
+    let ctx = state.active_workspace()?;
+    playlist_usecases::update_playlist_metadata(
+        playlist_id,
+        &title,
+        youtube_playlist_id.as_deref(),
+        ctx.store.as_ref(),
+    )
 }
 
 /// Obtiene todas las playlists del Workspace activo.

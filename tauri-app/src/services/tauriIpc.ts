@@ -132,6 +132,20 @@ export const tauriApi = {
     return safeInvoke<Track>("toggle_track_like", { youtubeId, liked });
   },
 
+  updateTrackMetadata(
+    trackId: number,
+    youtubeId: string,
+    title: string,
+    artist: string,
+  ): Promise<Track> {
+    return safeInvoke<Track>("update_track_metadata", {
+      trackId,
+      youtubeId,
+      title,
+      artist,
+    });
+  },
+
   deleteTrack(youtubeId: string, deleteFiles: boolean): Promise<void> {
     return safeInvoke<void>("delete_track", { youtubeId, deleteFiles });
   },
@@ -144,6 +158,18 @@ export const tauriApi = {
     return safeInvoke<Playlist>("create_playlist", {
       title,
       youtubePlaylistId: youtubePlaylistId || null,
+    });
+  },
+
+  updatePlaylistMetadata(
+    playlistId: number,
+    title: string,
+    youtubePlaylistId?: string | null,
+  ): Promise<Playlist> {
+    return safeInvoke<Playlist>("update_playlist_metadata", {
+      playlistId,
+      title,
+      youtubePlaylistId: youtubePlaylistId?.trim() || null,
     });
   },
 

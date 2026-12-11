@@ -17,6 +17,38 @@ pub fn create_playlist(
     playlist_repo.create_playlist(trimmed, youtube_playlist_id)
 }
 
+/// Actualiza el título y/o el `youtube_playlist_id` de una playlist existente.
+pub fn update_playlist_metadata(
+    playlist_id: i64,
+    title: &str,
+    youtube_playlist_id: Option<&str>,
+    playlist_repo: &dyn PlaylistRepository,
+) -> DomainResult<Playlist> {
+    let trimmed = title.trim();
+    if trimmed.is_empty() {
+        return Err(DomainError::ValidationError(
+            "El título de la playlist no puede estar vacío".to_string(),
+        ));
+    }
+
+    let normalized_yt_id = youtube_playlist_id.map(str::trim).filter(|s| !s.is_empty());
+
+    if let Some(yt_id) = normalized_yt_id {
+        if yt_id.contains('/')
+            || yt_id.contains('\\')
+            || yt_id.contains("..")
+            || yt_id.contains('\0')
+            || yt_id.chars().any(char::is_whitespace)
+        {
+            return Err(DomainError::ValidationError(
+                "El ID de playlist de YouTube contiene caracteres inválidos".to_string(),
+            ));
+        }
+    }
+
+    playlist_repo.update_playlist_metadata(playlist_id, trimmed, normalized_yt_id)
+}
+
 /// Lista todas las playlists registradas en el workspace activo.
 pub fn list_playlists(playlist_repo: &dyn PlaylistRepository) -> DomainResult<Vec<Playlist>> {
     playlist_repo.get_all_playlists()
