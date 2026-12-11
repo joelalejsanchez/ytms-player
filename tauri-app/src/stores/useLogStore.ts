@@ -174,11 +174,11 @@ export const useLogStore = create<LogState>((set, get) => ({
     const { logs } = get();
     const now = formatLogTimestamp(new Date());
     if (logs.length === 0) {
-      return `=== REPORTE DE ERRORES Y DIAGNÓSTICO (ytms-player) ===\nFecha del reporte: ${now}\n\nNo hay registros de errores en el historial.\n`;
+      return `=== REPORTE DE ERRORES Y DIAGNÓSTICO (Ytro / ytms-player) ===\nFecha del reporte: ${now}\n\nNo hay registros de errores en el historial.\n`;
     }
 
     const lines = [
-      `=== REPORTE DE ERRORES Y DIAGNÓSTICO (ytms-player) ===`,
+      `=== REPORTE DE ERRORES Y DIAGNÓSTICO (Ytro / ytms-player) ===`,
       `Fecha del reporte: ${now}`,
       `Total de eventos registrados: ${logs.length}`,
       `--------------------------------------------------------------------------------`,

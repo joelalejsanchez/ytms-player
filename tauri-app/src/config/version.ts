@@ -10,7 +10,7 @@ export const APP_VERSION: string =
   typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : pkg.version;
 
 export const APP_INFO = {
-  name: "Your Tracks Music Server",
+  name: "Ytro",
   slug: "ytms-player",
   version: APP_VERSION,
   author: "Joel Alejandro Sanchez Valdez",

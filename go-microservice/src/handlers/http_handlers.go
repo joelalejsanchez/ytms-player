@@ -339,7 +339,7 @@ func (h *APIHandler) HandleOAuthCallback(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	renderOAuthCallbackHTML(w, http.StatusOK, true, "¡Tu cuenta de YouTube ha sido conectada con éxito! Ya puedes volver a la ventana de ytms-player.")
+	renderOAuthCallbackHTML(w, http.StatusOK, true, "¡Tu cuenta de YouTube ha sido conectada con éxito! Ya puedes volver a la ventana de Ytro.")
 }
 
 func renderOAuthCallbackHTML(w http.ResponseWriter, status int, success bool, message string) {
@@ -357,7 +357,7 @@ func renderOAuthCallbackHTML(w http.ResponseWriter, status int, success bool, me
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>ytms-player - OAuth 2.0</title>
+  <title>Ytro - OAuth 2.0</title>
   <style>
     body { background:#090d16; color:#f8fafc; font-family:system-ui,-apple-system,sans-serif; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; }
     .card { max-width:440px; padding:32px; border-radius:16px; background:#111827; border:1px solid #1f2937; text-align:center; box-shadow:0 20px 25px -5px rgba(0,0,0,.5); }
@@ -372,7 +372,7 @@ func renderOAuthCallbackHTML(w http.ResponseWriter, status int, success bool, me
     <div class="dot"></div>
     <h1>%s</h1>
     <p>%s</p>
-    <button onclick="window.close()">Volver a ytms-player</button>
+    <button onclick="window.close()">Volver a Ytro</button>
   </div>
   <script>if (%v) { setTimeout(function(){ window.close(); }, 2500); }</script>
 </body>

@@ -41,7 +41,7 @@ export const tauriApi = {
     const selected = await open({
       directory: true,
       multiple: false,
-      title: "Seleccionar carpeta para Your Tracks Music Server",
+      title: "Seleccionar carpeta para Ytro",
     });
     return typeof selected === "string" ? selected : null;
   },

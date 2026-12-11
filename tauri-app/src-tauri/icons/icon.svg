@@ -1,3 +1,17 @@
-<svg width="720" height="720" viewBox="0 0 720 720" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M648 108C647.997 102.676 646.813 97.4188 644.533 92.6075C642.253 87.7961 638.935 83.5503 634.817 80.1759C630.699 76.8015 625.883 74.3825 620.718 73.0932C615.552 71.8039 610.165 71.6765 604.944 72.72L244.944 144.72C236.786 146.351 229.445 150.756 224.168 157.188C218.891 163.62 216.005 171.681 216 180V508.104C204.198 505.354 192.118 503.977 180 504C120.348 504 72 536.22 72 576C72 615.78 120.348 648 180 648C239.652 648 288 615.78 288 576V281.52L576 223.92V436.104C564.198 433.354 552.118 431.977 540 432C480.348 432 432 464.22 432 504C432 543.78 480.348 576 540 576C599.652 576 648 543.78 648 504V108Z" fill="#3A8D46"/>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g05" x1="112" y1="120" x2="400" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#48639C"/>
+      <stop offset="50%" stop-color="#6868C2"/>
+      <stop offset="100%" stop-color="#976391"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="#121215"/>
+  <rect x="28" y="28" width="456" height="456" rx="108" stroke="#23232B" stroke-width="4"/>
+  <!-- 5 Equalizer bars forming a Y-like silhouette -->
+  <rect x="112" y="168" width="36" height="128" rx="18" fill="url(#g05)" opacity="0.65"/>
+  <rect x="175" y="132" width="36" height="184" rx="18" fill="url(#g05)" opacity="0.88"/>
+  <rect x="238" y="188" width="36" height="204" rx="18" fill="#EEF0F2"/>
+  <rect x="301" y="132" width="36" height="184" rx="18" fill="url(#g05)" opacity="0.88"/>
+  <rect x="364" y="168" width="36" height="128" rx="18" fill="url(#g05)" opacity="0.65"/>
 </svg>

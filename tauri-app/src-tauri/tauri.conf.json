@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Your Tracks Music Server",
+        "title": "Ytro",
         "width": 1280,
         "height": 820,
         "minWidth": 400,

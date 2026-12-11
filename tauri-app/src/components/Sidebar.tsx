@@ -233,7 +233,7 @@ export const Sidebar = React.memo(({ activeTab, onSelectTab }: SidebarProps) => 
         {!isCollapsed && (
           <div className="min-w-0 overflow-hidden">
             <h1 className="text-sm font-bold tracking-tight text-foreground truncate">
-              Your Tracks Music Server
+              Ytro
             </h1>
             <p className="text-[11px] text-muted-foreground truncate font-mono">
               v{APP_VERSION}
@@ -397,7 +397,7 @@ export const Sidebar = React.memo(({ activeTab, onSelectTab }: SidebarProps) => 
         {!isCollapsed && (
           <div className="pt-2 text-center select-none">
             <span className="font-mono text-[10px] text-muted-foreground/60">
-              ytms-player v{APP_VERSION}
+              Ytro v{APP_VERSION}
             </span>
           </div>
         )}

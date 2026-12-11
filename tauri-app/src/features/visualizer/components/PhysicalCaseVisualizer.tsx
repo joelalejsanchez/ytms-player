@@ -59,7 +59,7 @@ export const PhysicalCaseVisualizer: React.FC<VisualizerProps> = React.memo(
                 <div className="flex h-full w-full flex-col items-center justify-center bg-muted p-4 text-center text-muted-foreground">
                   <Music2 className="h-10 w-10 text-primary/70 mb-2" />
                   <p className="text-sm font-semibold truncate max-w-[160px]">
-                    {track?.title || "ytms-player"}
+                    {track?.title || "Ytro"}
                   </p>
                   <p className="text-xs text-muted-foreground truncate max-w-[160px]">
                     {track?.artist || "Álbum Físico"}

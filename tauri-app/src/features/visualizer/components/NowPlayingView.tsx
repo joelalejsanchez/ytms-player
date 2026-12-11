@@ -341,7 +341,7 @@ export const NowPlayingView: React.FC = () => {
                 {currentTrack?.title || "Sin pista activa"}
               </h2>
               <p className="text-sm font-medium text-muted-foreground truncate">
-                {currentTrack?.artist || "Your Tracks Music Server"}
+                {currentTrack?.artist || "Ytro"}
               </p>
             </div>
 

@@ -76,7 +76,7 @@ export const AmbientAuraVisualizer: React.FC<VisualizerProps> = React.memo(
               <div className="flex h-full w-full flex-col items-center justify-center bg-muted p-3 text-center text-muted-foreground">
                 <Music2 className="h-8 w-8 text-primary mb-1" />
                 <span className="text-xs font-semibold truncate max-w-[120px]">
-                  {track?.title || "ytms-player"}
+                  {track?.title || "Ytro"}
                 </span>
               </div>
             )}

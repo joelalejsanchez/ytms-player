@@ -34,7 +34,7 @@ class VisualizerRegistry {
         name: "Disco de Vinilo (33 RPM)",
         description:
           "Clásico disco analógico de acetato con surcos reflexivos, carátula central giratoria y brazo de aguja móvil.",
-        author: "ytms-player Core",
+        author: "Ytro Core",
         version: "1.0.0",
         tags: ["retro", "analógico", "clásico"],
       },
@@ -49,7 +49,7 @@ class VisualizerRegistry {
         name: "Barras Dinámicas de Espectro",
         description:
           "Ecualizador visual reactivo con barras verticales que responden en tiempo real al volumen, graves y agudos del audio.",
-        author: "ytms-player Core",
+        author: "Ytro Core",
         version: "1.0.0",
         tags: ["ecualizador", "frecuencia", "reactivo"],
       },
@@ -64,7 +64,7 @@ class VisualizerRegistry {
         name: "Aura Líquida / Onda Resonante",
         description:
           "Anillos concéntricos fluidos y ondas de resplandor ambiental que respiran orgánicamente al ritmo de la música.",
-        author: "ytms-player Core",
+        author: "Ytro Core",
         version: "1.0.0",
         tags: ["aura", "ambiental", "ondas"],
       },
@@ -79,7 +79,7 @@ class VisualizerRegistry {
         name: "Carátula con Ondas Sonoras",
         description:
           "Portada estática enmarcada con ondas sonoras dinámicas directamente debajo que representan la vibración del sonido.",
-        author: "ytms-player Core",
+        author: "Ytro Core",
         version: "1.0.0",
         tags: ["caratula", "ondas", "minimalista"],
       },
@@ -94,7 +94,7 @@ class VisualizerRegistry {
         name: "Estuche / Formato Físico",
         description:
           "Presentación coleccionable estática inspirada en cajas de CD/Blu-ray con lomo biselado, clips y reflejo de acetato.",
-        author: "ytms-player Core",
+        author: "Ytro Core",
         version: "1.0.0",
         tags: ["estático", "colección", "estuche", "minimalista"],
       },
@@ -109,7 +109,7 @@ class VisualizerRegistry {
         name: "Disco Analógico Estático",
         description:
           "Disco clásico de vinilo con surcos de acetato y reflejos de luz, sin rotación continua para máxima sobriedad y rendimiento.",
-        author: "ytms-player Core",
+        author: "Ytro Core",
         version: "1.0.0",
         tags: ["estático", "vinilo", "analógico", "clásico"],
       },

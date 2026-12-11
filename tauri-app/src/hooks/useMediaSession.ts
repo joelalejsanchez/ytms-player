@@ -77,7 +77,7 @@ export function useMediaSession(audioRef: React.RefObject<HTMLAudioElement | nul
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentTrack.title,
         artist: currentTrack.artist || "Artista Desconocido",
-        album: "ytms-player",
+        album: "Ytro",
         artwork,
       });
     }

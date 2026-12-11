@@ -421,7 +421,7 @@ export const WorkspaceSettingsView = React.memo(() => {
     try {
       await openOAuthLogin();
       setStatusMessage(
-        "Se abrió la pantalla de consentimiento de Google en tu navegador. Autoriza el acceso y vuelve a Your Tracks Music Server.",
+        "Se abrió la pantalla de consentimiento de Google en tu navegador. Autoriza el acceso y vuelve a Ytro.",
       );
     } catch (err) {
       setGeneralError(

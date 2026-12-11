@@ -82,7 +82,7 @@ export const StaticDiscVisualizer: React.FC<VisualizerProps> = React.memo(
                 <div className="flex h-full w-full flex-col items-center justify-center bg-muted p-2 text-center text-muted-foreground">
                   <Music2 className="h-7 w-7 text-primary/70 mb-1" />
                   <span className="text-[10px] font-semibold leading-tight line-clamp-1">
-                    {track?.title || "ytms-player"}
+                    {track?.title || "Ytro"}
                   </span>
                 </div>
               )}
